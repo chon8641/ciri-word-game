@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>公主童話認字王國</title>
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+  <!-- 背景裝飾星星與雲朵 -->
+  <div class="bg-decor" aria-hidden="true">
+    <span class="sparkle s1">✦</span>
+    <span class="sparkle s2">✧</span>
+    <span class="sparkle s3">✦</span>
+    <span class="sparkle s4">⋆</span>
+    <span class="sparkle s5">✧</span>
+    <span class="sparkle s6">✦</span>
+    <div class="castle-glow"></div>
+  </div>
+
+  <!-- 頂部工具列：角落語音設定 -->
+  <button id="open-settings-btn" class="corner-btn" title="語音與咪高峰設定">
+    ⚙️ 語音設定
+  </button>
+
+  <!-- ==================== 1. 主選單畫面 ==================== -->
+  <main id="menu-screen" class="screen active">
+    <div class="menu-card">
+      <div class="crown-badge">👑</div>
+      <h1 class="game-title">公主童話認字王國</h1>
+      <p class="game-subtitle">開口讀出魔法字，擊退調皮小怪獸，守護公主城堡！</p>
+
+      <div id="protocol-warning" class="warning-banner hidden">
+        ⚠️ 你而家係以檔案模式開啟，瀏覽器可能會擋住咪高峰權限。<br />
+        請喺 VS Code 用 <strong>Live Server</strong> 或本機伺服器開啟！
+      </div>
+
+      <!-- 累積紀錄列 -->
+      <div class="record-strip">
+        <div class="record-pill">
+          <span class="label">累積總分</span>
+          <strong id="menu-total-score">0</strong>
+        </div>
+        <div class="record-pill">
+          <span class="label">最高連啱</span>
+          <strong id="menu-best-streak">0</strong>
+        </div>
+        <div class="record-pill">
+          <span class="label">每局題數</span>
+          <strong id="menu-round-count">10</strong>
+        </div>
+      </div>
+
+      <!-- 選擇語言（開頭必選） -->
+      <section class="selector-section">
+        <h2>1. 揀今日要練嘅語言</h2>
+        <div class="lang-grid">
+          <button class="lang-card selected" data-lang="cantonese">
+            <span class="lang-emoji">🗣️</span>
+            <span class="lang-name">練廣東話</span>
+            <span class="lang-desc">粵語語音辨識・寬鬆容錯</span>
+          </button>
+          <button class="lang-card" data-lang="mandarin">
+            <span class="lang-emoji">🎤</span>
+            <span class="lang-name">練普通話</span>
+            <span class="lang-desc">普通話語音辨識・較嚴格</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 選擇難度 -->
+      <section class="selector-section">
+        <h2>2. 揀挑戰難度</h2>
+        <div class="diff-row" id="diff-row">
+          <button class="diff-btn" data-diff="easy">
+            <strong>輕鬆</strong>
+            <span>15秒・寬鬆</span>
+          </button>
+          <button class="diff-btn selected" data-diff="normal">
+            <strong>普通</strong>
+            <span>10秒・寬鬆</span>
+          </button>
+          <button class="diff-btn" data-diff="hard">
+            <strong>挑戰</strong>
+            <span>6秒・嚴格</span>
+          </button>
+        </div>
+      </section>
+
+      <button id="start-game-btn" class="primary-cta">
+        ✨ 開始魔法挑戰
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== 2. 遊戲對決畫面 ==================== -->
+  <main id="game-screen" class="screen">
+    <!-- 頂部狀態欄 -->
+    <header class="hud-bar">
+      <button id="back-menu-btn" class="hud-btn">← 主選單</button>
+
+      <div class="hud-group">
+        <div class="hearts-box" id="hearts-box" aria-label="生命值"></div>
+        <div class="mode-badge" id="mode-badge">廣東話・普通</div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-chip">
+          <span class="stat-label">進度</span>
+          <strong id="hud-progress">1/10</strong>
+        </div>
+        <div class="stat-chip score-chip">
+          <span class="stat-label">今局</span>
+          <strong id="hud-score">0</strong>
+        </div>
+        <div class="stat-chip total-chip">
+          <span class="stat-label">總分</span>
+          <strong id="hud-total">0</strong>
+        </div>
+        <div class="stat-chip streak-chip" id="streak-chip">
+          <span class="stat-label">連啱</span>
+          <strong id="hud-streak">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- 公主 vs 敵人 對決舞台（上：生字卡 / 下：敵人迫近跑道） -->
+    <section class="arena">
+      <!-- 上半部：魔法生字卡 + 倒數條 + 提示 + 咪高峰 -->
+      <div class="center-stage top-stage">
+        <div class="timer-wrapper">
+          <div class="timer-track">
+            <div class="timer-fill" id="timer-fill"></div>
+          </div>
+          <div class="timer-text" id="timer-text">10 秒</div>
+        </div>
+
+        <div class="word-row">
+          <div class="word-card" id="word-card">
+            <div class="target-char" id="target-char">公</div>
+            <div class="hint-panel hidden" id="hint-panel">
+              <span class="hint-emoji" id="hint-emoji">👑</span>
+              <div class="hint-text">
+                <div class="hint-phonetic" id="hint-phonetic">gung1</div>
+                <div class="hint-phrase" id="hint-phrase">公主嘅公</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="side-controls">
+            <button id="hint-btn" class="hint-btn">💡 提示（睇拼音＋提示詞）</button>
+            <div class="mic-status" id="mic-status">
+              <span class="mic-dot" id="mic-dot"></span>
+              <span id="mic-status-text">準備緊咪高峰...</span>
+              <div class="volume-meter" id="volume-meter" title="即時收音音量">
+                <div class="volume-fill" id="volume-fill"></div>
+              </div>
+              <button id="restart-mic-btn" class="mic-mini-btn" title="重啟咪高峰">↻</button>
+            </div>
+            <div class="transcript-preview" id="transcript-preview"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下半部：緊張感跑道（敵人隨時間行近公主！） -->
+      <div class="battle-lane" id="battle-lane">
+        <div class="lane-track" aria-hidden="true"></div>
+        <div class="castle-mark" aria-hidden="true">🏰</div>
+        <!-- 魔法彈道層 -->
+        <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+        <!-- 左邊：公主企喺城堡前守護 -->
+        <div class="fighter princess-side" id="princess-box">
+          <div class="fighter-label">公主</div>
+          <div class="sprite princess-sprite">
+            <svg class="princess-body-svg" viewBox="0 0 180 210" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="90" cy="186" rx="58" ry="13" fill="rgba(244,114,182,0.28)" />
+              <path d="M62 118 L34 182 Q90 198 146 182 L118 118 Z" fill="url(#dressGrad)" stroke="#d946ef" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M65 130 Q90 144 115 130" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+              <path d="M72 95 Q90 105 108 95 L118 122 Q90 132 62 122 Z" fill="#f472b6" stroke="#be185d" stroke-width="2.5"/>
+              <path d="M70 102 Q48 114 52 132" fill="none" stroke="#fde68a" stroke-width="11" stroke-linecap="round"/>
+              <path d="M110 102 Q132 94 140 76" fill="none" stroke="#fde68a" stroke-width="11" stroke-linecap="round"/>
+              <line x1="140" y1="84" x2="158" y2="42" stroke="#d97706" stroke-width="5" stroke-linecap="round"/>
+              <polygon points="158,28 162,39 174,40 165,47 168,58 158,52 148,58 151,47 142,40 154,39" fill="#fde047" stroke="#f59e0b" stroke-width="2"/>
+              <defs>
+                <linearGradient id="dressGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f9a8d4"/>
+                  <stop offset="100%" stop-color="#c084fc"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="princess-face-wrap">
+              <img src="圖片_20261218211142_36_31.jpg" alt="公主頭像" class="princess-face-img" />
+            </div>
+            <svg class="princess-crown" viewBox="0 0 60 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <polygon points="6,28 10,6 24,18 30,4 36,18 50,6 54,28" fill="#fde047" stroke="#d97706" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="30" cy="19" r="4" fill="#ec4899"/>
+              <circle cx="14" cy="18" r="2.3" fill="#fff"/>
+              <circle cx="46" cy="18" r="2.3" fill="#fff"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 右邊：可愛敵人（會隨倒數行近公主！） -->
+        <div class="fighter enemy-side walking" id="enemy-box">
+          <div class="danger-alert hidden" id="danger-alert">⚠️ 接近緊！</div>
+          <div class="fighter-label" id="enemy-name">烏雲怪</div>
+          <div class="sprite enemy-sprite" id="enemy-sprite">
+            <!-- JS 動態替換唔同可愛敵人 SVG -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 連啱動畫彈出層 -->
+    <div id="combo-overlay" class="combo-overlay hidden" aria-hidden="true">
+      <div class="combo-burst" id="combo-burst">
+        <div class="combo-stars">⭐🌟⭐</div>
+        <div class="combo-text" id="combo-text">連啱 3 題！</div>
+        <div class="combo-sub" id="combo-sub">+140 分</div>
+      </div>
+    </div>
+
+    <!-- 單題回饋提示條 -->
+    <div id="feedback-toast" class="feedback-toast hidden"></div>
+
+    <!-- 答錯即時教讀彈層 -->
+    <div id="teach-overlay" class="teach-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="teach-title">
+      <div class="teach-card">
+        <div class="teach-badge" id="teach-title">📖 一齊認下呢個字！</div>
+        <div class="teach-char-row">
+          <span class="teach-emoji" id="teach-emoji">👑</span>
+          <span class="teach-char" id="teach-char">公</span>
+        </div>
+        <div class="teach-phonetic" id="teach-phonetic">gung1</div>
+        <div class="teach-phrase" id="teach-phrase">公主嘅公</div>
+        <div class="teach-reason" id="teach-reason">超時未講到</div>
+        <div class="teach-actions">
+          <button id="teach-replay-btn" class="teach-replay-btn">🔊 再聽一次</button>
+          <button id="teach-next-btn" class="primary-cta teach-next-btn">下一題 ➡️</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 3. 結算與錯題表格畫面 ==================== -->
+  <main id="result-screen" class="screen">
+    <div class="result-card">
+      <div class="result-icon" id="result-icon">🎉</div>
+      <h1 id="result-title">成功守護公主城堡！</h1>
+      <p id="result-subtitle" class="result-subtitle">今局表現好叻呀！</p>
+
+      <div class="summary-grid">
+        <div class="summary-box">
+          <span class="label">今局分數</span>
+          <strong id="res-score">0</strong>
+        </div>
+        <div class="summary-box">
+          <span class="label">累積總分</span>
+          <strong id="res-total">0</strong>
+        </div>
+        <div class="summary-box">
+          <span class="label">答啱題數</span>
+          <strong id="res-correct">0/10</strong>
+        </div>
+        <div class="summary-box">
+          <span class="label">最高連啱</span>
+          <strong id="res-best-streak">0</strong>
+        </div>
+      </div>
+
+      <section class="wrong-section">
+        <h2>📝 錯題重溫表格（方便家長帶讀）</h2>
+        <div id="no-wrong-box" class="no-wrong-box hidden">
+          🌟 全部都講啱晒，一個錯字都冇！好勁呀！
+        </div>
+        <div class="table-wrap" id="wrong-table-wrap">
+          <table class="wrong-table">
+            <thead>
+              <tr>
+                <th>生字</th>
+                <th>拼音</th>
+                <th>提示詞</th>
+                <th>情況</th>
+                <th>發音</th>
+              </tr>
+            </thead>
+            <tbody id="wrong-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="result-actions">
+        <button id="play-again-btn" class="primary-cta">✨ 再玩一局</button>
+        <button id="result-menu-btn" class="secondary-cta">返主選單</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 語音設定彈窗 ==================== -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⚙️ 語音與咪高峰設定</h2>
+        <button id="close-settings-btn" class="close-btn">✕</button>
+      </div>
+      <p class="modal-desc">
+        呢度嘅聲線係畀<strong>結算錯題表格</strong>撳「🔊」教讀時用；對決時會用咪高峰做語音辨識。
+      </p>
+
+      <div class="setting-field">
+        <label for="voice-cantonese">廣東話朗讀聲線（zh-HK / yue）</label>
+        <div class="voice-row">
+          <select id="voice-cantonese"></select>
+          <button id="test-cantonese-btn" class="mini-btn">🔊 試讀</button>
+        </div>
+      </div>
+
+      <div class="setting-field">
+        <label for="voice-mandarin">普通話朗讀聲線（zh-CN / zh-TW）</label>
+        <div class="voice-row">
+          <select id="voice-mandarin"></select>
+          <button id="test-mandarin-btn" class="mini-btn">🔊 試讀</button>
+        </div>
+      </div>
+
+      <div class="setting-field">
+        <label class="toggle-row" for="teach-on-wrong-toggle">
+          <span>
+            <strong>答錯即時教讀</strong>
+            <small class="toggle-sub">超時扣心心後，自動顯示拼音＋提示詞並朗讀一次</small>
+          </span>
+          <input type="checkbox" id="teach-on-wrong-toggle" class="toggle-checkbox" checked />
+        </label>
+      </div>
+
+      <div class="setting-field">
+        <label>咪高峰狀態測試</label>
+        <div class="voice-row">
+          <button id="test-mic-btn" class="mini-btn">🎤 允許／測試咪高峰</button>
+          <span id="mic-test-result" class="mic-test-result">未測試</span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="reset-score-btn" class="danger-link">重設累積總分同最高連啱</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="words.js?v=3"></script>
+  <script src="app.js?v=3"></script>
+</body>
+</html>
