@@ -6,6 +6,35 @@
 window.CiriSound = (() => {
   let ttsPrimed = false;
   let speakDelayTimer = null;
+  let silentAudioEl = null;
+
+  // 極短 44-byte 靜音 WAV，用嚟喺 iOS Safari 強制喚醒媒體大喇叭通道
+  const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+  function setPlaybackRoute() {
+    try {
+      if (navigator.audioSession && "type" in navigator.audioSession) {
+        navigator.audioSession.type = "playback";
+      }
+    } catch {}
+    try {
+      if (!silentAudioEl) {
+        silentAudioEl = new Audio(SILENT_WAV);
+        silentAudioEl.setAttribute("playsinline", "");
+        silentAudioEl.volume = 0.01;
+      }
+      const p = silentAudioEl.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch {}
+  }
+
+  function setAutoRoute() {
+    try {
+      if (navigator.audioSession && "type" in navigator.audioSession) {
+        navigator.audioSession.type = "auto";
+      }
+    } catch {}
+  }
 
   const FX = {
     ctx: null,
@@ -245,5 +274,19 @@ window.CiriSound = (() => {
     }
   }
 
-  return { FX, BGM, unlock: () => FX.unlock(), resetAudioSession: () => FX.resetSession(), getVoices, pickDefaultVoice, speak, stopSpeak };
+  return {
+    FX,
+    BGM,
+    unlock: () => FX.unlock(),
+    resetAudioSession: () => {
+      FX.resetSession();
+      setPlaybackRoute();
+    },
+    setPlaybackRoute,
+    setAutoRoute,
+    getVoices,
+    pickDefaultVoice,
+    speak,
+    stopSpeak
+  };
 })();

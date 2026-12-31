@@ -592,6 +592,9 @@
     updateHud();
     showScreen(gameScreen);
 
+    // 進入開口認字時恢復 auto 通道畀咪高峰收音
+    Sound.setAutoRoute();
+
     // 開口認字答題時暫停 BGM，避免手機開咪高峰變聽筒出雜聲同干擾收音
     Sound.BGM.stop();
 
@@ -968,6 +971,7 @@
     hideTeachOverlay();
     stopAllTimersAndMic();
     Sound.BGM.stop();
+    Sound.setPlaybackRoute();
     renderResultScreen(state.hearts > 0, false);
   }
 

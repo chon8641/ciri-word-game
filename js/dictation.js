@@ -16,6 +16,13 @@ window.CiriDictation = (() => {
 
   const $ = (id) => document.getElementById(id);
 
+  // 統一圓潤矢量（SVG）魔法花朵與城堡圖示
+  const BUD_SVG = `<svg viewBox="0 0 40 40"><path d="M20 34 V20" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/><path d="M20 26 Q11 24 10 17 Q17 17 20 23" fill="#4ade80"/><path d="M20 24 Q29 22 30 15 Q23 15 20 21" fill="#22c55e"/><circle cx="20" cy="14" r="6" fill="#fbcfe8" stroke="#f472b6" stroke-width="2"/></svg>`;
+  const FLOWER_PERFECT_SVG = `<svg viewBox="0 0 40 40"><circle cx="20" cy="10" r="6.5" fill="#ff63a8"/><circle cx="29.5" cy="17" r="6.5" fill="#ff63a8"/><circle cx="26" cy="28" r="6.5" fill="#ff63a8"/><circle cx="14" cy="28" r="6.5" fill="#ff63a8"/><circle cx="10.5" cy="17" r="6.5" fill="#ff63a8"/><circle cx="20" cy="20" r="6.5" fill="#fde047" stroke="#f59e0b" stroke-width="2"/></svg>`;
+  const FLOWER_PARTIAL_SVG = `<svg viewBox="0 0 40 40"><circle cx="20" cy="11" r="5.5" fill="#fde047"/><circle cx="28.5" cy="17.5" r="5.5" fill="#fde047"/><circle cx="25.5" cy="27.5" r="5.5" fill="#fde047"/><circle cx="14.5" cy="27.5" r="5.5" fill="#fde047"/><circle cx="11.5" cy="17.5" r="5.5" fill="#fde047"/><circle cx="20" cy="20" r="5.5" fill="#fb923c" stroke="#ea580c" stroke-width="1.8"/></svg>`;
+  const FLOWER_MISSED_SVG = `<svg viewBox="0 0 40 40"><path d="M20 33 Q20 23 25 18" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="16" r="5.5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/></svg>`;
+  const CASTLE_SVG = `<svg viewBox="0 0 44 44"><rect x="9" y="19" width="26" height="19" rx="3" fill="#fbcfe8" stroke="#db2777" stroke-width="2.2"/><polygon points="22,6 14,19 30,19" fill="#f472b6" stroke="#db2777" stroke-width="2.2" stroke-linejoin="round"/><rect x="6" y="13" width="7" height="25" rx="2" fill="#fde68a" stroke="#d97706" stroke-width="2"/><rect x="31" y="13" width="7" height="25" rx="2" fill="#fde68a" stroke="#d97706" stroke-width="2"/><path d="M18 38 V29 Q22 25 26 29 V38 Z" fill="#fff" stroke="#db2777" stroke-width="2"/></svg>`;
+
   // 將提示詞轉做「詞語填空」，唔會劇透目標字！例如「公主嘅公」→「＿主」
   function makeClozeHint(word, lang) {
     const data = word[lang] || word.cantonese || {};
@@ -42,9 +49,8 @@ window.CiriDictation = (() => {
     }, 1800);
   }
 
-  function renderGardenPath() {
+  function renderGardenPath(justFinishedIdx = -1) {
     const track = $("garden-nodes");
-    const princess = $("garden-princess");
     if (!track || !session) return;
 
     const total = session.queue.length;
@@ -52,25 +58,34 @@ window.CiriDictation = (() => {
 
     for (let i = 0; i < total; i++) {
       const node = document.createElement("div");
-      const isDone = i < session.qIndex;
-      const isCurrent = i === session.qIndex;
-      node.className = "garden-node" + (isDone ? " bloomed" : isCurrent ? " current" : "");
-      node.innerHTML = isDone ? "🌸" : "🌱";
+      const outcome = session.outcomes[i];
+      const isCurrent = i === session.qIndex && !outcome;
+      let cls = "flower-node";
+      let svg = BUD_SVG;
+
+      if (outcome === "perfect") {
+        cls += " bloomed perfect";
+        svg = FLOWER_PERFECT_SVG;
+      } else if (outcome === "partial") {
+        cls += " bloomed partial";
+        svg = FLOWER_PARTIAL_SVG;
+      } else if (outcome === "missed") {
+        cls += " missed";
+        svg = FLOWER_MISSED_SVG;
+      } else if (isCurrent) {
+        cls += " current";
+      }
+
+      if (i === justFinishedIdx) cls += " just-bloomed";
+      node.className = cls;
+      node.innerHTML = svg;
       track.appendChild(node);
     }
 
-    // 終點小城堡
     const castle = document.createElement("div");
-    castle.className = "garden-node castle-goal" + (session.qIndex >= total ? " bloomed" : "");
-    castle.textContent = "🏰";
+    castle.className = "flower-node castle-goal" + (session.qIndex >= total ? " just-bloomed" : "");
+    castle.innerHTML = CASTLE_SVG;
     track.appendChild(castle);
-
-    // 移動 Ciri 公主去當前花蕾位置
-    if (princess) {
-      const ratio = total > 0 ? Math.min(session.qIndex, total) / total : 0;
-      const pct = 8 + ratio * 76;
-      princess.style.left = `${pct}%`;
-    }
   }
 
   function setPrincessMood(mood, bubbleText) {
@@ -224,6 +239,7 @@ window.CiriDictation = (() => {
     animatingStroke = true;
     const word = session.currentWord;
     session.streak = 0;
+    session.outcomes[session.qIndex] = "missed";
     session.reviewList.push({
       word,
       reason: "失誤 3 次（已播筆順示範）"
@@ -235,11 +251,7 @@ window.CiriDictation = (() => {
       padCard.classList.add("pad-fail");
     }
 
-    const nodes = $("garden-nodes") ? $("garden-nodes").querySelectorAll(".garden-node") : [];
-    if (nodes[session.qIndex]) {
-      nodes[session.qIndex].classList.add("missed");
-      nodes[session.qIndex].textContent = "🥀";
-    }
+    renderGardenPath(session.qIndex);
 
     setPrincessMood("oops", "一齊睇下正確筆順，下次再試！");
     if (writer) {
@@ -270,6 +282,7 @@ window.CiriDictation = (() => {
 
     // 冇失誤或只錯 1 次：100 分；錯到第 2 次或睇過筆順：50 分（扣半星）
     const gained = (usedDemo || hitLimit) ? 50 : 100;
+    session.outcomes[session.qIndex] = gained === 100 ? "perfect" : "partial";
     session.score += gained;
     session.correctCount++;
     session.streak++;
@@ -291,12 +304,7 @@ window.CiriDictation = (() => {
       gained === 100 ? "太叻啦！滿分魔法花開咗！+100" : "寫完啦！下次試下唔使提示！+50"
     );
 
-    const nodes = $("garden-nodes") ? $("garden-nodes").querySelectorAll(".garden-node") : [];
-    if (nodes[session.qIndex]) {
-      nodes[session.qIndex].classList.add("bloomed", "just-bloomed");
-      nodes[session.qIndex].textContent = gained === 100 ? "🌸" : "🌼";
-    }
-
+    renderGardenPath(session.qIndex);
     updateHud();
 
     clearTimeout(session.nextTimer);
@@ -343,7 +351,8 @@ window.CiriDictation = (() => {
       onComplete: () => {
         animatingStroke = false;
         if (btn) btn.disabled = false;
-        if (!active || !writer) return;
+        if (!active || !writer || !session) return;
+        session.currentMistakes = 0;
         writer.hideCharacter();
         beginQuizLoop();
       }
@@ -365,6 +374,7 @@ window.CiriDictation = (() => {
       correctCount: 0,
       streak: 0,
       roundBestStreak: 0,
+      outcomes: [],
       reviewList: [],
       currentWord: null,
       currentMistakes: 0,
