@@ -13,7 +13,7 @@
   const Speech = window.CiriSpeech;
 
   const HEART_SVG = `<svg viewBox="0 0 24 24" fill="#ef4444"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
-  const DIFF_ORDER = ["easy", "normal", "hard"];
+  const STAR_SVG = `<svg viewBox="0 0 24 24" fill="#fbbf24" stroke="#d97706" stroke-width="1.4" stroke-linejoin="round"><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.3 6.1 20.5l1.2-6.6L2.5 9.3l6.6-.9L12 2.4z"/></svg>`;
 
   const WORD_MAP = new Map();
   ZH_WORDS.forEach((w) => WORD_MAP.set(w.char, w));
@@ -54,12 +54,14 @@
   const gameScreen = $("game-screen");
   const resultScreen = $("result-screen");
 
-  const menuTotalScore = $("menu-total-score");
-  const menuBestStreak = $("menu-best-streak");
+  const pillModeText = $("pill-mode-text");
   const pillLangText = $("pill-lang-text");
   const pillTopicText = $("pill-topic-text");
   const pillDiffText = $("pill-diff-text");
 
+  const modeModal = $("mode-modal");
+  const langModal = $("lang-modal");
+  const diffModal = $("diff-modal");
   const topicModal = $("topic-modal");
   const categoryGrid = $("category-grid");
   const categoryCountHint = $("category-count-hint");
@@ -146,14 +148,22 @@
   }
 
   function syncMenuPills() {
-    pillLangText.textContent = state.lang === "cantonese" ? "廣東話" : "普通話";
+    if (pillModeText) pillModeText.textContent = "模式：認字";
+    pillLangText.textContent = `語言：${state.lang === "cantonese" ? "廣東話" : "國語"}`;
 
     const catObj = CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
-    const poolLen = getWordsForCategory(state.category).length;
-    pillTopicText.textContent = `${catObj.label}${poolLen ? ` (${poolLen})` : ""}`;
+    const shortCat = catObj.id === "all" ? "全部" : catObj.label;
+    pillTopicText.textContent = `字庫：${shortCat}`;
 
     const diffObj = CFG.difficulties[state.diff] || CFG.difficulties.normal;
-    pillDiffText.textContent = `${diffObj.label}・${diffObj.seconds}秒`;
+    pillDiffText.textContent = `難度：${diffObj.label}`;
+
+    document.querySelectorAll("#lang-option-list .option-card[data-lang]").forEach((el) => {
+      el.classList.toggle("selected", el.dataset.lang === state.lang);
+    });
+    document.querySelectorAll("#diff-option-list .option-card[data-diff]").forEach((el) => {
+      el.classList.toggle("selected", el.dataset.diff === state.diff);
+    });
   }
 
   function renderCategoryGrid() {
@@ -224,14 +234,35 @@
 
     syncMenuPills();
     renderCategoryGrid();
-    refreshMenuRecords();
 
-    // 首頁 3 粒輕巧膠囊點擊
+    // 首頁 4 粒膠囊彈出對應選擇彈窗
+    $("pill-mode").addEventListener("click", () => {
+      modeModal.classList.remove("hidden");
+    });
+    $("close-mode-modal-btn").addEventListener("click", () => {
+      modeModal.classList.add("hidden");
+    });
+    modeModal.querySelectorAll(".option-card:not(:disabled)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modeModal.classList.add("hidden");
+      });
+    });
+
     $("pill-lang").addEventListener("click", () => {
-      state.lang = state.lang === "cantonese" ? "mandarin" : "cantonese";
-      saved.lang = state.lang;
-      persistSave();
       syncMenuPills();
+      langModal.classList.remove("hidden");
+    });
+    $("close-lang-modal-btn").addEventListener("click", () => {
+      langModal.classList.add("hidden");
+    });
+    document.querySelectorAll("#lang-option-list .option-card:not(:disabled)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.lang = btn.dataset.lang;
+        saved.lang = state.lang;
+        persistSave();
+        syncMenuPills();
+        langModal.classList.add("hidden");
+      });
     });
 
     $("pill-topic").addEventListener("click", () => {
@@ -240,11 +271,20 @@
     });
 
     $("pill-diff").addEventListener("click", () => {
-      const idx = DIFF_ORDER.indexOf(state.diff);
-      state.diff = DIFF_ORDER[(idx + 1) % DIFF_ORDER.length];
-      saved.diff = state.diff;
-      persistSave();
       syncMenuPills();
+      diffModal.classList.remove("hidden");
+    });
+    $("close-diff-modal-btn").addEventListener("click", () => {
+      diffModal.classList.add("hidden");
+    });
+    document.querySelectorAll("#diff-option-list .option-card:not(:disabled)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.diff = btn.dataset.diff;
+        saved.diff = state.diff;
+        persistSave();
+        syncMenuPills();
+        diffModal.classList.add("hidden");
+      });
     });
 
     $("close-topic-modal-btn").addEventListener("click", () => {
@@ -295,7 +335,6 @@
       Sound.BGM.stop();
       showScreen(menuScreen);
       syncMenuPills();
-      refreshMenuRecords();
     });
 
     $("hint-btn").addEventListener("click", revealHint);
@@ -347,7 +386,6 @@
     $("result-menu-btn").addEventListener("click", () => {
       showScreen(menuScreen);
       syncMenuPills();
-      refreshMenuRecords();
     });
 
     // 設定彈窗（首頁同對決畫面共用）
@@ -395,12 +433,11 @@
         saved.totalScore = 0;
         saved.bestStreak = 0;
         persistSave();
-        refreshMenuRecords();
       }
     });
 
     // 點擊彈窗背景關閉（教讀彈窗除外）
-    [topicModal, customWordsModal, settingsModal].forEach((m) => {
+    [modeModal, langModal, diffModal, topicModal, customWordsModal, settingsModal].forEach((m) => {
       m.addEventListener("click", (e) => {
         if (e.target === m) m.classList.add("hidden");
       });
@@ -410,11 +447,6 @@
       window.speechSynthesis.onvoiceschanged = populateVoices;
       populateVoices();
     }
-  }
-
-  function refreshMenuRecords() {
-    menuTotalScore.textContent = saved.totalScore;
-    menuBestStreak.textContent = saved.bestStreak;
   }
 
   function showScreen(screenEl) {
@@ -494,7 +526,7 @@
     const diffObj = CFG.difficulties[state.diff];
     const catObj = CATEGORIES.find((c) => c.id === state.category);
     const tag = badgeExtra || (catObj && catObj.id !== "all" ? catObj.label : "");
-    modeBadge.textContent = `${state.lang === "cantonese" ? "廣東話" : "普通話"}・${diffObj.label}${tag ? "・" + tag : ""}`;
+    modeBadge.textContent = `${state.lang === "cantonese" ? "廣東話" : "國語"}・${diffObj.label}${tag ? "・" + tag : ""}`;
 
     renderHearts();
     updateHud();
@@ -882,9 +914,23 @@
     showScreen(resultScreen);
 
     const won = state.hearts > 0;
+    const totalQ = Math.max(1, state.queue.length);
+    const accuracy = Math.round((state.correctCount / totalQ) * 100);
+    const earnedStars = won ? (accuracy >= 90 ? 3 : accuracy >= 60 ? 2 : 1) : (state.correctCount > 0 ? 1 : 0);
+
+    const starsBox = $("result-stars");
+    if (starsBox) {
+      starsBox.innerHTML = "";
+      for (let i = 1; i <= 3; i++) {
+        const span = document.createElement("span");
+        span.className = "res-star" + (i === 2 ? " center" : "") + (i <= earnedStars ? " earned" : " empty");
+        span.innerHTML = STAR_SVG;
+        starsBox.appendChild(span);
+      }
+    }
+
     if (won) {
       SoundFX.victory();
-      $("result-icon").textContent = "👑";
       $("result-title").textContent = "成功守護公主城堡！";
       $("result-subtitle").textContent =
         state.wrongList.length === 0
@@ -892,13 +938,12 @@
           : "好叻呀！睇下下面嘅錯題表格，一齊再認熟啲啦！";
     } else {
       SoundFX.gameOver();
-      $("result-icon").textContent = "💗";
       $("result-title").textContent = "今次心心扣晒啦～";
       $("result-subtitle").textContent = "唔緊要！下面有今局錯字表格，一齊練習完再挑戰！";
     }
 
     $("res-score").textContent = state.score;
-    $("res-total").textContent = saved.totalScore;
+    $("res-accuracy").textContent = `${accuracy}%`;
     $("res-correct").textContent = `${state.correctCount}/${state.queue.length}`;
     $("res-best-streak").textContent = state.roundBestStreak;
 

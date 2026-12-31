@@ -12,21 +12,21 @@ window.GAME_CONFIG = {
   difficulties: {
     easy: {
       id: "easy",
-      label: "輕鬆",
+      label: "簡單",
       seconds: 15,
       strict: false,
-      desc: "15秒・輕鬆"
+      desc: "15秒・寬鬆容錯"
     },
     normal: {
       id: "normal",
       label: "普通",
       seconds: 10,
       strict: false,
-      desc: "10秒・正常"
+      desc: "10秒・正常節奏"
     },
     hard: {
       id: "hard",
-      label: "挑戰",
+      label: "困難",
       seconds: 6,
       strict: true,
       desc: "6秒・較嚴格"
