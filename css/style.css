@@ -1070,6 +1070,11 @@ html, body {
   border-color: #22c55e;
   background: #f0fdf4;
 }
+.garden-node.missed {
+  border-color: #f87171;
+  background: #fef2f2;
+  opacity: 0.78;
+}
 .garden-node.just-bloomed {
   animation: flowerBloom 0.55s cubic-bezier(0.2, 1.4, 0.35, 1);
 }
@@ -1223,7 +1228,15 @@ html, body {
   box-shadow: 0 10px 0 rgba(22, 163, 74, 0.45), 0 0 26px rgba(34, 197, 94, 0.35);
 }
 .dict-pad-card.pad-oops {
+  border-color: #fbbf24;
   animation: padWiggle 0.35s ease;
+}
+.dict-pad-card.pad-fail {
+  border-color: var(--danger);
+  box-shadow: 0 10px 0 rgba(220, 38, 38, 0.35), 0 0 20px rgba(239, 68, 68, 0.28);
+}
+.dict-pad-card.pad-cooldown {
+  pointer-events: none;
 }
 @keyframes padWiggle {
   0%, 100% { transform: translateX(0); }

@@ -10,6 +10,7 @@ window.CiriDictation = (() => {
   let writer = null;
   let active = false;
   let animatingStroke = false;
+  let cooldownTimer = null;
   let session = null;
   let callbacks = {};
 
@@ -123,8 +124,9 @@ window.CiriDictation = (() => {
     if (!targetEl) return;
 
     targetEl.innerHTML = "";
-    padCard.classList.remove("pad-success", "pad-oops");
+    padCard.classList.remove("pad-success", "pad-oops", "pad-cooldown", "pad-fail");
     animatingStroke = false;
+    clearTimeout(cooldownTimer);
 
     if (typeof window.HanziWriter === "undefined") {
       targetEl.innerHTML = `<div class="pad-fallback">請連網載入筆順引擎後重試</div>`;
@@ -149,11 +151,11 @@ window.CiriDictation = (() => {
       drawingColor: "#2b2347",
       drawingWidth: Math.max(22, Math.round(size * 0.095)),
       outlineColor: "#e2e8f0",
-      strokeAnimationSpeed: 1.15,
-      delayBetweenStrokes: 260,
-      showHintAfterMisses: 2,
+      strokeAnimationSpeed: 1.05,
+      delayBetweenStrokes: 280,
+      showHintAfterMisses: false, // 關閉自動每筆劇透，改由成隻字 2 次上限精準控制
       highlightOnComplete: true,
-      leniency: 1.1, // 略微收緊，幫助小朋友練出端正筆劃
+      leniency: 0.95, // 收緊判定，防止亂畫撞中筆劃
       onLoadCharDataError: () => {
         targetEl.innerHTML = `<div class="pad-fallback">暫時搵唔到「${word.char}」嘅筆順資料，請撳下一題</div>`;
       }
@@ -162,28 +164,49 @@ window.CiriDictation = (() => {
     beginQuizLoop();
   }
 
+  function triggerPadCooldown() {
+    const padCard = $("dict-pad-card");
+    if (!padCard) return;
+    padCard.classList.add("pad-cooldown");
+    clearTimeout(cooldownTimer);
+    cooldownTimer = setTimeout(() => {
+      padCard.classList.remove("pad-cooldown");
+    }, 500);
+  }
+
   function beginQuizLoop() {
     if (!writer || !session) return;
     writer.quiz({
-      leniency: 1.1,
-      showHintAfterMisses: 2,
+      leniency: 0.95,
+      showHintAfterMisses: false,
       highlightOnComplete: true,
-      onMistake: () => {
-        if (!active || !session) return;
+      onMistake: (strokeData) => {
+        if (!active || !session || animatingStroke) return;
         session.currentMistakes++;
         SoundFX.magicPoof();
+        triggerPadCooldown();
+
         const padCard = $("dict-pad-card");
         if (padCard) {
           padCard.classList.remove("pad-oops");
           void padCard.offsetWidth;
           padCard.classList.add("pad-oops");
         }
-        const prompts = [
-          "哎呀魔杖冒煙啦～再試呢一筆！",
-          "差少少咋！再畫多一次～",
-          "唔緊要，慢慢寫就可以！"
-        ];
-        setPrincessMood("oops", prompts[session.currentMistakes % prompts.length]);
+
+        if (session.currentMistakes === 1) {
+          // 第 1 次失誤：溫柔提醒，仲有機會拎滿分
+          setPrincessMood("oops", "哎呀魔杖冒煙啦～小心啲寫（仲有滿分機會！）");
+        } else if (session.currentMistakes === 2) {
+          // 第 2 次失誤：達上限！即刻閃爍提示呢一筆點寫，並標記扣分
+          session.hitMistakeLimit = true;
+          setPrincessMood("oops", "提示一下呢一筆點寫～今題變 50 分");
+          if (writer && strokeData && typeof strokeData.strokeNum === "number") {
+            try { writer.highlightStroke(strokeData.strokeNum); } catch {}
+          }
+        } else {
+          // 第 3 次失誤（仲繼續亂畫／未熟）：直接播筆順教寫，0 分跳下一題
+          handleWordFailed();
+        }
       },
       onCorrectStroke: () => {
         if (!active) return;
@@ -196,22 +219,66 @@ window.CiriDictation = (() => {
     });
   }
 
-  function handleWordComplete(summary) {
+  function handleWordFailed() {
+    if (!active || !session || animatingStroke) return;
+    animatingStroke = true;
     const word = session.currentWord;
-    const totalMistakes = (summary && summary.totalMistakes) || session.currentMistakes || 0;
-    const usedDemo = session.usedDemo;
+    session.streak = 0;
+    session.reviewList.push({
+      word,
+      reason: "失誤 3 次（已播筆順示範）"
+    });
 
-    const gained = usedDemo ? 60 : totalMistakes <= 2 ? 100 : 80;
+    const padCard = $("dict-pad-card");
+    if (padCard) {
+      padCard.classList.remove("pad-cooldown");
+      padCard.classList.add("pad-fail");
+    }
+
+    const nodes = $("garden-nodes") ? $("garden-nodes").querySelectorAll(".garden-node") : [];
+    if (nodes[session.qIndex]) {
+      nodes[session.qIndex].classList.add("missed");
+      nodes[session.qIndex].textContent = "🥀";
+    }
+
+    setPrincessMood("oops", "一齊睇下正確筆順，下次再試！");
+    if (writer) {
+      writer.cancelQuiz();
+      writer.animateCharacter({
+        onComplete: () => {
+          animatingStroke = false;
+          if (!active || !session) return;
+          clearTimeout(session.nextTimer);
+          session.nextTimer = setTimeout(() => {
+            if (!active || !session) return;
+            session.qIndex++;
+            if (session.qIndex >= session.queue.length) {
+              finish();
+            } else {
+              loadQuestion();
+            }
+          }, 1100);
+        }
+      });
+    }
+  }
+
+  function handleWordComplete() {
+    const word = session.currentWord;
+    const usedDemo = session.usedDemo;
+    const hitLimit = session.hitMistakeLimit;
+
+    // 冇失誤或只錯 1 次：100 分；錯到第 2 次或睇過筆順：50 分（扣半星）
+    const gained = (usedDemo || hitLimit) ? 50 : 100;
     session.score += gained;
     session.correctCount++;
     session.streak++;
     if (session.streak > session.roundBestStreak) session.roundBestStreak = session.streak;
 
-    // 記錄寫錯較多或睇過筆順嘅字，方便結算表重溫
-    if (usedDemo || totalMistakes >= 3) {
+    if (usedDemo || hitLimit) {
       session.reviewList.push({
         word,
-        reason: usedDemo ? "睇過筆順示範" : `寫錯 ${totalMistakes} 筆（已寫完）`
+        reason: usedDemo ? "睇過筆順示範（50分）" : "失誤 2 次有提示（50分）"
       });
     }
 
@@ -219,13 +286,15 @@ window.CiriDictation = (() => {
     if (padCard) padCard.classList.add("pad-success");
 
     SoundFX.bloom();
-    setPrincessMood("ok", `好叻呀！魔法花開咗！+${gained}`);
+    setPrincessMood(
+      "ok",
+      gained === 100 ? "太叻啦！滿分魔法花開咗！+100" : "寫完啦！下次試下唔使提示！+50"
+    );
 
-    // 令當前花朵綻放
     const nodes = $("garden-nodes") ? $("garden-nodes").querySelectorAll(".garden-node") : [];
     if (nodes[session.qIndex]) {
       nodes[session.qIndex].classList.add("bloomed", "just-bloomed");
-      nodes[session.qIndex].textContent = "🌸";
+      nodes[session.qIndex].textContent = gained === 100 ? "🌸" : "🌼";
     }
 
     updateHud();
@@ -247,6 +316,7 @@ window.CiriDictation = (() => {
     const word = session.queue[session.qIndex];
     session.currentWord = word;
     session.currentMistakes = 0;
+    session.hitMistakeLimit = false;
     session.usedDemo = false;
 
     const emojiEl = $("dict-prompt-emoji");
@@ -335,6 +405,7 @@ window.CiriDictation = (() => {
   function stop() {
     active = false;
     animatingStroke = false;
+    clearTimeout(cooldownTimer);
     if (session) clearTimeout(session.nextTimer);
     clearTimeout(speakCurrentWord._t);
     clearTimeout(setPrincessMood._t);

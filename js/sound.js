@@ -19,6 +19,14 @@ window.CiriSound = (() => {
       }
       return this.ctx;
     },
+    resetSession() {
+      // 離開語音辨識後重設 AudioContext，幫助手機從聽筒通話模式切返大喇叭
+      if (this.ctx) {
+        const old = this.ctx;
+        this.ctx = null;
+        try { old.close().catch(() => {}); } catch {}
+      }
+    },
     unlock() {
       const ctx = this.ensure();
       if (ctx) {
@@ -237,5 +245,5 @@ window.CiriSound = (() => {
     }
   }
 
-  return { FX, BGM, unlock: () => FX.unlock(), getVoices, pickDefaultVoice, speak, stopSpeak };
+  return { FX, BGM, unlock: () => FX.unlock(), resetAudioSession: () => FX.resetSession(), getVoices, pickDefaultVoice, speak, stopSpeak };
 })();

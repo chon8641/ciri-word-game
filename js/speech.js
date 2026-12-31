@@ -215,7 +215,10 @@ window.CiriSpeech = (() => {
       r.onend = null;
       r.onresult = null;
       r.onerror = null;
-      try { r.stop(); } catch {}
+      // 用 abort() 立即釋放手機咪高峰通道，避免卡住喺聽筒通話模式
+      try { r.abort(); } catch {
+        try { r.stop(); } catch {}
+      }
     }
     active = false;
     if (onListeningChange) onListeningChange(false);

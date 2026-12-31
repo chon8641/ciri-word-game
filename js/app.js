@@ -15,6 +15,7 @@
 
   const HEART_SVG = `<svg viewBox="0 0 24 24" fill="#ef4444"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
   const STAR_SVG = `<svg viewBox="0 0 24 24" fill="#fbbf24" stroke="#d97706" stroke-width="1.4" stroke-linejoin="round"><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.3 6.1 20.5l1.2-6.6L2.5 9.3l6.6-.9L12 2.4z"/></svg>`;
+  const HALF_STAR_SVG = `<svg viewBox="0 0 24 24" stroke="#d97706" stroke-width="1.4" stroke-linejoin="round"><defs><linearGradient id="halfStarGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#fbbf24"/><stop offset="50%" stop-color="#e2e8f0"/></linearGradient></defs><path fill="url(#halfStarGrad)" d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.3 6.1 20.5l1.2-6.6L2.5 9.3l6.6-.9L12 2.4z"/></svg>`;
 
   const WORD_MAP = new Map();
   ZH_WORDS.forEach((w) => WORD_MAP.set(w.char, w));
@@ -353,6 +354,7 @@
       hideTeachOverlay();
       stopAllTimersAndMic();
       Sound.BGM.stop();
+      Sound.resetAudioSession();
       showScreen(menuScreen);
       syncMenuPills();
     });
@@ -444,7 +446,7 @@
       bgmToggle.addEventListener("change", () => {
         saved.bgmEnabled = bgmToggle.checked;
         persistSave();
-        if (saved.bgmEnabled && (gameScreen.classList.contains("active") || dictationScreen.classList.contains("active"))) {
+        if (saved.bgmEnabled && dictationScreen.classList.contains("active")) {
           Sound.unlock();
           Sound.BGM.start();
         } else {
@@ -487,6 +489,9 @@
     if (state.mode === "dictation" && Dictation) {
       hideTeachOverlay();
       stopAllTimersAndMic();
+      // 重設 AudioContext 確保默書唔受之前咪高峰影響，直接用大喇叭播聲
+      Sound.resetAudioSession();
+      Sound.unlock();
       showScreen(dictationScreen);
       Dictation.start(shuffle(pool), {
         lang: state.lang,
@@ -587,12 +592,8 @@
     updateHud();
     showScreen(gameScreen);
 
-    if (saved.bgmEnabled !== false) {
-      Sound.BGM.setDucked(false);
-      Sound.BGM.start();
-    } else {
-      Sound.BGM.stop();
-    }
+    // 開口認字答題時暫停 BGM，避免手機開咪高峰變聽筒出雜聲同干擾收音
+    Sound.BGM.stop();
 
     loadQuestion();
   }
@@ -809,7 +810,8 @@
     persistSave();
     updateHud();
 
-    SoundFX.attackHit(state.streak);
+    // 稍微等 180ms 畀手機釋放咪高峰切返大喇叭先播攻擊音效
+    setTimeout(() => SoundFX.attackHit(state.streak), 180);
     triggerPrincessAttack();
     showToast(`擊退 ${enemyName.textContent}！+${gained} 分`, "ok");
 
@@ -839,7 +841,7 @@
       reason
     });
 
-    SoundFX.enemyHit();
+    setTimeout(() => SoundFX.enemyHit(), 180);
     renderHearts(state.hearts);
     updateHud();
     triggerEnemyAttack();
@@ -974,17 +976,27 @@
 
     const totalQ = Math.max(1, state.queue.length);
     const accuracy = isDictation
-      ? Math.round(((totalQ - state.wrongList.length) / totalQ) * 100)
+      ? Math.round((state.score / (totalQ * 100)) * 100)
       : Math.round((state.correctCount / totalQ) * 100);
-    const earnedStars = won ? (accuracy >= 90 ? 3 : accuracy >= 60 ? 2 : 1) : (state.correctCount > 0 ? 1 : 0);
+
+    // 支援半星評級（例如 2.5 粒星）
+    let earnedStars = 0;
+    if (isDictation) {
+      earnedStars = Math.round((accuracy / 100) * 6) / 2;
+      if (state.score > 0 && earnedStars < 0.5) earnedStars = 0.5;
+    } else {
+      earnedStars = won ? (accuracy >= 90 ? 3 : accuracy >= 60 ? 2 : 1) : (state.correctCount > 0 ? 1 : 0);
+    }
 
     const starsBox = $("result-stars");
     if (starsBox) {
       starsBox.innerHTML = "";
       for (let i = 1; i <= 3; i++) {
         const span = document.createElement("span");
-        span.className = "res-star" + (i === 2 ? " center" : "") + (i <= earnedStars ? " earned" : " empty");
-        span.innerHTML = STAR_SVG;
+        const isFull = earnedStars >= i;
+        const isHalf = !isFull && earnedStars >= i - 0.5;
+        span.className = "res-star" + (i === 2 ? " center" : "") + (isFull || isHalf ? " earned" : " empty");
+        span.innerHTML = isHalf ? HALF_STAR_SVG : STAR_SVG;
         starsBox.appendChild(span);
       }
     }
