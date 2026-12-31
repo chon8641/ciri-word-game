@@ -57,24 +57,24 @@ window.RADICAL_SEARCH_DATA = [
 ];
 
 window.POTION_CRAFT_DATA = [
-  { char: "明", parts: ["日", "月"], distractors: ["木", "水"], emoji: "✨", phrase: "明亮", hint: "明亮的明" },
-  { char: "好", parts: ["女", "子"], distractors: ["口", "山"], emoji: "👍", phrase: "很好", hint: "很好的好" },
-  { char: "媽", parts: ["女", "馬"], distractors: ["氵", "木"], emoji: "👩", phrase: "媽媽", hint: "媽媽的媽" },
-  { char: "林", parts: ["木", "木"], distractors: ["火", "口"], emoji: "🌲", phrase: "樹林", hint: "樹林的林" },
-  { char: "河", parts: ["氵", "可"], distractors: ["木", "日"], emoji: "🏞️", phrase: "小河", hint: "小河的河" },
-  { char: "海", parts: ["氵", "每"], distractors: ["艹", "扌"], emoji: "🌊", phrase: "大海", hint: "大海的海" },
-  { char: "洗", parts: ["氵", "先"], distractors: ["口", "女"], emoji: "🫧", phrase: "洗手", hint: "洗手的洗" },
-  { char: "草", parts: ["艹", "早"], distractors: ["氵", "木"], emoji: "🌿", phrase: "青草", hint: "青草的草" },
-  { char: "花", parts: ["艹", "化"], distractors: ["口", "日"], emoji: "🌸", phrase: "花朵", hint: "花朵的花" },
-  { char: "打", parts: ["扌", "丁"], distractors: ["氵", "艹"], emoji: "🏀", phrase: "打球", hint: "打球的打" },
-  { char: "拍", parts: ["扌", "白"], distractors: ["木", "口"], emoji: "👏", phrase: "拍手", hint: "拍手的拍" },
-  { char: "拉", parts: ["扌", "立"], distractors: ["女", "氵"], emoji: "🤝", phrase: "拉手", hint: "拉手的拉" },
-  { char: "吃", parts: ["口", "乞"], distractors: ["扌", "日"], emoji: "🍽️", phrase: "吃飯", hint: "吃飯的吃" },
-  { char: "唱", parts: ["口", "昌"], distractors: ["氵", "艹"], emoji: "🎤", phrase: "唱歌", hint: "唱歌的唱" },
-  { char: "跑", parts: ["足", "包"], distractors: ["扌", "木"], emoji: "🏃", phrase: "跑步", hint: "跑步的跑" },
-  { char: "晴", parts: ["日", "青"], distractors: ["氵", "口"], emoji: "☀️", phrase: "晴天", hint: "晴天的晴" },
-  { char: "爸", parts: ["父", "巴"], distractors: ["女", "木"], emoji: "👨", phrase: "爸爸", hint: "爸爸的爸" },
-  { char: "問", parts: ["門", "口"], distractors: ["日", "木"], emoji: "❓", phrase: "問題", hint: "問題的問" }
+  { char: "明", parts: ["日", "月"], distractors: ["目", "用", "木", "白"], emoji: "✨", phrase: "明亮", hint: "明亮的明" },
+  { char: "好", parts: ["女", "子"], distractors: ["母", "了", "寸", "人"], emoji: "👍", phrase: "很好", hint: "很好的好" },
+  { char: "媽", parts: ["女", "馬"], distractors: ["母", "鳥", "口", "木"], emoji: "👩", phrase: "媽媽", hint: "媽媽的媽" },
+  { char: "林", parts: ["木", "木"], distractors: ["禾", "本", "火", "水"], emoji: "🌲", phrase: "樹林", hint: "樹林的林" },
+  { char: "河", parts: ["氵", "可"], distractors: ["冫", "司", "丁", "木"], emoji: "🏞️", phrase: "小河", hint: "小河的河" },
+  { char: "海", parts: ["氵", "每"], distractors: ["冫", "母", "人", "木"], emoji: "🌊", phrase: "大海", hint: "大海的海" },
+  { char: "洗", parts: ["氵", "先"], distractors: ["冫", "失", "牛", "扌"], emoji: "🫧", phrase: "洗手", hint: "洗手的洗" },
+  { char: "草", parts: ["艹", "早"], distractors: ["竹", "日", "古", "木"], emoji: "🌿", phrase: "青草", hint: "青草的草" },
+  { char: "花", parts: ["艹", "化"], distractors: ["竹", "亻", "七", "木"], emoji: "🌸", phrase: "花朵", hint: "花朵的花" },
+  { char: "打", parts: ["扌", "丁"], distractors: ["木", "下", "可", "氵"], emoji: "🏀", phrase: "打球", hint: "打球的打" },
+  { char: "拍", parts: ["扌", "白"], distractors: ["木", "百", "自", "日"], emoji: "👏", phrase: "拍手", hint: "拍手的拍" },
+  { char: "拉", parts: ["扌", "立"], distractors: ["木", "音", "文", "氵"], emoji: "🤝", phrase: "拉手", hint: "拉手的拉" },
+  { char: "吃", parts: ["口", "乞"], distractors: ["日", "气", "乙", "扌"], emoji: "🍽️", phrase: "吃飯", hint: "吃飯的吃" },
+  { char: "唱", parts: ["口", "昌"], distractors: ["日", "冒", "目", "言"], emoji: "🎤", phrase: "唱歌", hint: "唱歌的唱" },
+  { char: "跑", parts: ["足", "包"], distractors: ["走", "句", "巴", "扌"], emoji: "🏃", phrase: "跑步", hint: "跑步的跑" },
+  { char: "晴", parts: ["日", "青"], distractors: ["目", "月", "清", "氵"], emoji: "☀️", phrase: "晴天", hint: "晴天的晴" },
+  { char: "爸", parts: ["父", "巴"], distractors: ["文", "色", "包", "女"], emoji: "👨", phrase: "爸爸", hint: "爸爸的爸" },
+  { char: "問", parts: ["門", "口"], distractors: ["日", "目", "木", "月"], emoji: "❓", phrase: "問題", hint: "問題的問" }
 ];
 
 window.WORD_PAIR_DATA = [

@@ -172,16 +172,18 @@ window.CiriMiniModes = (() => {
     let mistakes = 0;
     let selected = [null, null]; // 存放按鈕物件
 
-    promptEl.innerHTML = `<span class="mini-tag-badge">${item.emoji} ${item.hint}</span><div class="mini-prompt-sub">點擊兩個部件放進魔法鍋，拼出「${item.char}」字！</div>`;
+    const cloze = item.phrase && item.phrase.includes(item.char)
+      ? `「${item.phrase.replaceAll(item.char, "＿")}」`
+      : "「＿」";
+    promptEl.innerHTML = `<span class="mini-tag-badge">${item.emoji} ${cloze}</span><div class="mini-prompt-sub">點擊兩個部件放進魔法鍋，拼出這個字！</div>`;
     session.currentSpeech = `請拼出${item.char}，${item.hint}`;
     speakSoft(session.currentSpeech);
 
-    // 4 個部件按鈕（支援重複部件如 林 = 木 + 木）
+    // 6 個部件按鈕（2 個正確部件 ＋ 4 個形近干擾部件）
     const partList = shuffle([
       { text: item.parts[0], uid: "p0" },
       { text: item.parts[1], uid: "p1" },
-      { text: item.distractors[0], uid: "d0" },
-      { text: item.distractors[1], uid: "d1" }
+      ...item.distractors.slice(0, 4).map((d, idx) => ({ text: d, uid: `d${idx}` }))
     ]);
 
     stageEl.innerHTML = `
