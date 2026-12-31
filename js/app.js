@@ -102,6 +102,7 @@
   const voiceCantoneseSelect = $("voice-cantonese");
   const voiceMandarinSelect = $("voice-mandarin");
   const teachOnWrongToggle = $("teach-on-wrong-toggle");
+  const bgmToggle = $("bgm-toggle");
 
   const customWordsModal = $("custom-words-modal");
   const customWordsInput = $("custom-words-input");
@@ -212,6 +213,15 @@
       $("protocol-warning").classList.remove("hidden");
     }
 
+    // 首次觸控或點擊即解鎖手機 AudioContext 與語音合成
+    const unlockOnce = () => {
+      Sound.unlock();
+      window.removeEventListener("pointerdown", unlockOnce);
+      window.removeEventListener("touchstart", unlockOnce);
+    };
+    window.addEventListener("pointerdown", unlockOnce, { passive: true });
+    window.addEventListener("touchstart", unlockOnce, { passive: true });
+
     syncMenuPills();
     renderCategoryGrid();
     refreshMenuRecords();
@@ -269,6 +279,7 @@
 
     // 開始遊戲
     $("start-game-btn").addEventListener("click", () => {
+      Sound.unlock();
       const pool = getWordsForCategory(state.category);
       if (!pool.length) {
         openCustomWordsModal();
@@ -281,6 +292,7 @@
     $("back-menu-btn").addEventListener("click", () => {
       hideTeachOverlay();
       stopAllTimersAndMic();
+      Sound.BGM.stop();
       showScreen(menuScreen);
       syncMenuPills();
       refreshMenuRecords();
@@ -297,6 +309,7 @@
     }
 
     teachReplayBtn.addEventListener("click", () => {
+      Sound.unlock();
       if (!state.currentWord) return;
       const d = state.currentWord[state.lang];
       Sound.speak(`${state.currentWord.char}，${d.hint}`, state.lang, saved);
@@ -316,12 +329,14 @@
     });
 
     $("play-again-btn").addEventListener("click", () => {
+      Sound.unlock();
       SoundFX.start();
       startRound(getWordsForCategory(state.category));
     });
 
     if (retryWrongBtn) {
       retryWrongBtn.addEventListener("click", () => {
+        Sound.unlock();
         const wrongWords = state.wrongList.map((item) => item.word);
         if (!wrongWords.length) return;
         SoundFX.start();
@@ -359,6 +374,19 @@
       saved.teachOnWrong = teachOnWrongToggle.checked;
       persistSave();
     });
+    if (bgmToggle) {
+      bgmToggle.checked = saved.bgmEnabled !== false;
+      bgmToggle.addEventListener("change", () => {
+        saved.bgmEnabled = bgmToggle.checked;
+        persistSave();
+        if (saved.bgmEnabled && gameScreen.classList.contains("active")) {
+          Sound.unlock();
+          Sound.BGM.start();
+        } else {
+          Sound.BGM.stop();
+        }
+      });
+    }
     $("test-cantonese-btn").addEventListener("click", () => Sound.speak("公主嘅公", "cantonese", saved));
     $("test-mandarin-btn").addEventListener("click", () => Sound.speak("公主的公", "mandarin", saved));
     $("test-mic-btn").addEventListener("click", testMicrophone);
@@ -471,6 +499,13 @@
     renderHearts();
     updateHud();
     showScreen(gameScreen);
+
+    if (saved.bgmEnabled !== false) {
+      Sound.BGM.setDucked(false);
+      Sound.BGM.start();
+    } else {
+      Sound.BGM.stop();
+    }
 
     loadQuestion();
   }
@@ -744,11 +779,13 @@
     teachReason.textContent = reason;
     teachNextBtn.textContent = state.hearts <= 0 ? "睇結算 ➡️" : "下一題 ➡️";
     teachOverlay.classList.remove("hidden");
+    Sound.BGM.setDucked(true);
     Sound.speak(`${word.char}，${d.hint}`, state.lang, saved);
   }
 
   function hideTeachOverlay() {
     teachOverlay.classList.add("hidden");
+    Sound.BGM.setDucked(false);
     Sound.stopSpeak();
   }
 
@@ -841,6 +878,7 @@
   function finishRound() {
     hideTeachOverlay();
     stopAllTimersAndMic();
+    Sound.BGM.stop();
     showScreen(resultScreen);
 
     const won = state.hearts > 0;

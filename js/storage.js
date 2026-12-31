@@ -14,6 +14,7 @@ window.CiriStorage = (() => {
     voiceCantonese: "",
     voiceMandarin: "",
     teachOnWrong: true,
+    bgmEnabled: true,
     customZhChars: [] // 家長自訂嘅中文字清單（例如 ["公", "花", "大"]）
   };
 
@@ -24,6 +25,7 @@ window.CiriStorage = (() => {
         const parsed = JSON.parse(raw);
         return Object.assign({}, DEFAULTS, parsed, {
           teachOnWrong: typeof parsed.teachOnWrong === "boolean" ? parsed.teachOnWrong : true,
+          bgmEnabled: typeof parsed.bgmEnabled === "boolean" ? parsed.bgmEnabled : true,
           customZhChars: Array.isArray(parsed.customZhChars) ? parsed.customZhChars : []
         });
       }
