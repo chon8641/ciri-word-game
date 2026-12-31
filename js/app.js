@@ -12,6 +12,15 @@
   const SoundFX = Sound.FX;
   const Speech = window.CiriSpeech;
   const Dictation = window.CiriDictation;
+  const MiniModes = window.CiriMiniModes;
+
+  const MODE_LABELS = {
+    read: "認字",
+    dictation: "默書",
+    radical_search: "偏旁搜查",
+    potion_craft: "藥水拼字",
+    word_pair: "詞語配對"
+  };
 
   const HEART_SVG = `<svg viewBox="0 0 24 24" fill="#ef4444"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
   const STAR_SVG = `<svg viewBox="0 0 24 24" fill="#fbbf24" stroke="#d97706" stroke-width="1.4" stroke-linejoin="round"><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.3 6.1 20.5l1.2-6.6L2.5 9.3l6.6-.9L12 2.4z"/></svg>`;
@@ -56,11 +65,13 @@
   const menuScreen = $("menu-screen");
   const gameScreen = $("game-screen");
   const dictationScreen = $("dictation-screen");
+  const miniScreen = $("mini-screen");
   const resultScreen = $("result-screen");
 
   const pillModeText = $("pill-mode-text");
   const pillLangText = $("pill-lang-text");
   const pillTopicText = $("pill-topic-text");
+  const pillTopicBtn = $("pill-topic");
   const pillDiffText = $("pill-diff-text");
   const pillDiffBtn = $("pill-diff");
 
@@ -154,7 +165,7 @@
 
   function syncMenuPills() {
     if (pillModeText) {
-      pillModeText.textContent = `模式：${state.mode === "dictation" ? "默書" : "認字"}`;
+      pillModeText.textContent = `模式：${MODE_LABELS[state.mode] || "認字"}`;
     }
     pillLangText.textContent = `語言：${state.lang === "cantonese" ? "廣東話" : "國語"}`;
 
@@ -164,9 +175,13 @@
 
     const diffObj = CFG.difficulties[state.diff] || CFG.difficulties.normal;
     pillDiffText.textContent = `難度：${diffObj.label}`;
-    // 手寫默書冇時間壓力，隱藏難度膠囊令首頁更乾淨
+
+    const isMini = state.mode === "radical_search" || state.mode === "potion_craft" || state.mode === "word_pair";
+    if (pillTopicBtn) {
+      pillTopicBtn.classList.toggle("hidden", isMini);
+    }
     if (pillDiffBtn) {
-      pillDiffBtn.classList.toggle("hidden", state.mode === "dictation");
+      pillDiffBtn.classList.toggle("hidden", state.mode !== "read");
     }
 
     document.querySelectorAll("#mode-option-list .option-card[data-mode]").forEach((el) => {
@@ -268,6 +283,7 @@
     });
 
     if (Dictation) Dictation.bindControls();
+    if (MiniModes) MiniModes.bindControls();
 
     $("pill-lang").addEventListener("click", () => {
       syncMenuPills();
@@ -365,6 +381,12 @@
       syncMenuPills();
     });
 
+    $("mini-back-btn").addEventListener("click", () => {
+      if (MiniModes) MiniModes.stop();
+      showScreen(menuScreen);
+      syncMenuPills();
+    });
+
     $("hint-btn").addEventListener("click", revealHint);
 
     if (restartMicBtn) {
@@ -424,6 +446,7 @@
     $("open-settings-btn").addEventListener("click", openSettings);
     $("game-settings-btn").addEventListener("click", openSettings);
     $("dict-settings-btn").addEventListener("click", openSettings);
+    $("mini-settings-btn").addEventListener("click", openSettings);
     $("close-settings-btn").addEventListener("click", () => {
       settingsModal.classList.add("hidden");
     });
@@ -446,7 +469,7 @@
       bgmToggle.addEventListener("change", () => {
         saved.bgmEnabled = bgmToggle.checked;
         persistSave();
-        if (saved.bgmEnabled && dictationScreen.classList.contains("active")) {
+        if (saved.bgmEnabled && (dictationScreen.classList.contains("active") || miniScreen.classList.contains("active"))) {
           Sound.unlock();
           Sound.BGM.start();
         } else {
@@ -479,13 +502,38 @@
   }
 
   function showScreen(screenEl) {
-    [menuScreen, gameScreen, dictationScreen, resultScreen].forEach((s) => {
+    [menuScreen, gameScreen, dictationScreen, miniScreen, resultScreen].forEach((s) => {
       if (s) s.classList.remove("active");
     });
     screenEl.classList.add("active");
   }
 
   function launchActiveMode(pool, badgeExtra = "") {
+    if ((state.mode === "radical_search" || state.mode === "potion_craft" || state.mode === "word_pair") && MiniModes) {
+      hideTeachOverlay();
+      stopAllTimersAndMic();
+      Sound.resetAudioSession();
+      Sound.unlock();
+      showScreen(miniScreen);
+      MiniModes.start(state.mode, {
+        lang: state.lang,
+        saved,
+        callbacks: {
+          onFinish: (res) => {
+            state.score = res.score;
+            state.correctCount = res.correctCount;
+            state.roundBestStreak = res.bestStreak;
+            state.wrongList = res.wrongList || [];
+            state.queue = new Array(res.totalCount).fill(null);
+            saved.totalScore += res.score;
+            persistSave();
+            renderResultScreen(true, true, res.mode);
+          }
+        }
+      });
+      return;
+    }
+
     if (state.mode === "dictation" && Dictation) {
       hideTeachOverlay();
       stopAllTimersAndMic();
@@ -975,17 +1023,17 @@
     renderResultScreen(state.hearts > 0, false);
   }
 
-  function renderResultScreen(won, isDictation) {
+  function renderResultScreen(won, isScoreBased, miniMode = "") {
     showScreen(resultScreen);
 
     const totalQ = Math.max(1, state.queue.length);
-    const accuracy = isDictation
+    const accuracy = isScoreBased
       ? Math.round((state.score / (totalQ * 100)) * 100)
       : Math.round((state.correctCount / totalQ) * 100);
 
     // 支援半星評級（例如 2.5 粒星）
     let earnedStars = 0;
-    if (isDictation) {
+    if (isScoreBased) {
       earnedStars = Math.round((accuracy / 100) * 6) / 2;
       if (state.score > 0 && earnedStars < 0.5) earnedStars = 0.5;
     } else {
@@ -1005,7 +1053,19 @@
       }
     }
 
-    if (isDictation) {
+    if (miniMode) {
+      SoundFX.victory();
+      const titleMap = {
+        radical_search: "偏旁大搜查完成！",
+        potion_craft: "魔法藥水調配完成！",
+        word_pair: "詞語配對挑戰完成！"
+      };
+      $("result-title").textContent = titleMap[miniMode] || "魔法挑戰完成！";
+      $("result-subtitle").textContent =
+        state.wrongList.length === 0
+          ? "太棒了！Ciri 每一題都一次過關，超級厲害！"
+          : "表現很棒！可以再複習下方幾個題目喔！";
+    } else if (isScoreBased) {
       SoundFX.victory();
       $("result-title").textContent = "魔法花園全部綻放了！";
       $("result-subtitle").textContent =
@@ -1042,7 +1102,7 @@
     } else {
       noWrongBox.classList.add("hidden");
       tableWrap.classList.remove("hidden");
-      if (retryWrongBtn) retryWrongBtn.classList.remove("hidden");
+      if (retryWrongBtn) retryWrongBtn.classList.toggle("hidden", !!miniMode);
 
       state.wrongList.forEach((item) => {
         const w = item.word;

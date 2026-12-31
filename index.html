@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=16" />
+  <link rel="stylesheet" href="css/style.css?v=17" />
 </head>
 <body>
   <!-- 全屏童話背景層 -->
@@ -282,6 +282,57 @@
     </section>
   </main>
 
+  <!-- ==================== 2C. 趣味擴充模式畫面（偏旁大搜查・魔法藥水拼字・詞語配對） ==================== -->
+  <main id="mini-screen" class="screen">
+    <header class="game-hud">
+      <div class="hud-left">
+        <button id="mini-back-btn" class="circle-icon-btn small" title="返回首頁" aria-label="返回首頁">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="hud-center">
+        <div class="progress-track">
+          <div class="progress-fill" id="mini-progress-fill"></div>
+        </div>
+        <span class="progress-label" id="mini-progress">1/5</span>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill score-badge">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.3 6.1 20.5l1.2-6.6L2.5 9.3l6.6-.9L12 2.4z"/></svg>
+          <strong id="mini-score">0</strong>
+        </div>
+        <button id="mini-settings-btn" class="circle-icon-btn small" title="語音設定" aria-label="語音設定">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="mini-layout">
+      <!-- 公主對話提示區 -->
+      <div class="dict-hero-row mini-hero-row">
+        <div class="dict-princess-wrap" id="mini-princess">
+          <div class="dict-princess-medallion mini-medallion">
+            <img src="assets/ciri-portrait.png?v=16" alt="Ciri 公主" />
+          </div>
+        </div>
+        <div class="dict-speech-bubble mini-bubble">
+          <div class="dict-feedback-line hidden" id="mini-feedback">太棒了！</div>
+          <div class="mini-prompt-row">
+            <div class="mini-prompt-text" id="mini-prompt-text">準備開始！</div>
+            <button type="button" id="mini-replay-btn" class="circle-icon-btn small mini-speak-btn" title="再聽一次" aria-label="再聽一次">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 動態互動遊戲區 -->
+      <div class="mini-stage" id="mini-stage"></div>
+    </section>
+  </main>
+
   <!-- ==================== 3. 結算與錯題表格畫面 ==================== -->
   <main id="result-screen" class="screen">
     <div class="result-card">
@@ -356,6 +407,27 @@
           <div class="option-main">
             <strong>手寫默書（魔法花園）</strong>
             <span>無時間壓力・大田字格書寫＋筆順自動判定</span>
+          </div>
+          <span class="option-check">✓</span>
+        </button>
+        <button type="button" class="option-card" data-mode="radical_search">
+          <div class="option-main">
+            <strong>偏旁大搜查</strong>
+            <span>在一堆字中找出帶有指定部首的生字</span>
+          </div>
+          <span class="option-check">✓</span>
+        </button>
+        <button type="button" class="option-card" data-mode="potion_craft">
+          <div class="option-main">
+            <strong>魔法藥水拼字</strong>
+            <span>把偏旁和部件放進魔法鍋，拼出完整漢字</span>
+          </div>
+          <span class="option-check">✓</span>
+        </button>
+        <button type="button" class="option-card" data-mode="word_pair">
+          <div class="option-main">
+            <strong>詞語配對</strong>
+            <span>幫生字找到正確的好朋友，組成完整詞語</span>
           </div>
           <span class="option-check">✓</span>
         </button>
@@ -527,12 +599,14 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
-  <script src="data/config.js?v=14"></script>
-  <script src="data/zh-words.js?v=14"></script>
-  <script src="js/storage.js?v=14"></script>
-  <script src="js/sound.js?v=14"></script>
-  <script src="js/speech.js?v=14"></script>
-  <script src="js/dictation.js?v=14"></script>
-  <script src="js/app.js?v=14"></script>
+  <script src="data/config.js?v=17"></script>
+  <script src="data/zh-words.js?v=17"></script>
+  <script src="data/modes-data.js?v=17"></script>
+  <script src="js/storage.js?v=17"></script>
+  <script src="js/sound.js?v=17"></script>
+  <script src="js/speech.js?v=17"></script>
+  <script src="js/dictation.js?v=17"></script>
+  <script src="js/mini-modes.js?v=17"></script>
+  <script src="js/app.js?v=17"></script>
 </body>
 </html>

@@ -1232,6 +1232,294 @@ html, body {
   color: var(--ink-soft);
 }
 
+/* ==================== 2C. 趣味擴充模式畫面（偏旁大搜查・魔法藥水・詞語配對） ==================== */
+#mini-screen.active {
+  justify-content: space-between;
+  padding: 12px 16px 18px;
+  min-height: 100dvh;
+}
+
+.mini-layout {
+  flex: 1;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  padding-top: 10px;
+}
+
+.mini-hero-row {
+  max-width: 620px;
+}
+.mini-medallion {
+  width: 82px;
+  height: 82px;
+}
+.mini-bubble {
+  padding: 12px 14px;
+}
+.mini-prompt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mini-prompt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mini-tag-badge {
+  display: inline-block;
+  align-self: flex-start;
+  background: #fdf2f8;
+  color: var(--pink-dark);
+  font-size: 16px;
+  font-weight: 900;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+.mini-prompt-sub {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.mini-speak-btn {
+  background: #e0f2fe;
+  border-color: #bae6fd;
+}
+
+.mini-stage {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 4px 0 12px;
+}
+
+/* 通用 3D 立體字磚 */
+.tile-3d {
+  border: 3px solid #e2e8f0;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-weight: 900;
+  border-radius: 22px;
+  cursor: pointer;
+  box-shadow: 0 7px 0 #cbd5e1, 0 12px 22px rgba(15, 23, 42, 0.12);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.16s ease, border-color 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tile-3d:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #cbd5e1;
+}
+.tile-3d.tile-correct {
+  background: linear-gradient(180deg, #4ade80, #22c55e);
+  border-color: #16a34a;
+  color: #fff;
+  box-shadow: 0 5px 0 #15803d;
+  animation: popIn 0.25s ease;
+}
+.tile-3d.tile-wrong {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+  box-shadow: 0 4px 0 #fca5a5;
+  animation: padWiggle 0.35s ease;
+}
+.tile-3d:disabled:not(.tile-correct) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 1. 偏旁大搜查 3x3 格子 */
+.radical-meaning-pill {
+  background: rgba(255, 255, 255, 0.9);
+  color: #0369a1;
+  font-size: 15px;
+  font-weight: 900;
+  padding: 5px 16px;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+
+.radical-grid {
+  width: min(370px, 94vw);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.radical-tile {
+  aspect-ratio: 1 / 1;
+  font-size: 46px;
+}
+
+/* 2. 魔法藥水拼字 */
+.cauldron-area {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.cauldron-box {
+  position: relative;
+  width: min(340px, 92vw);
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 30px;
+  padding: 18px 16px 12px;
+  box-shadow: 0 8px 0 rgba(203, 213, 225, 0.85), 0 16px 32px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.cauldron-box.brew-success {
+  box-shadow: 0 8px 0 rgba(22, 163, 74, 0.45), 0 0 28px rgba(74, 222, 128, 0.45);
+}
+.cauldron-box.brew-oops {
+  animation: padWiggle 0.35s ease;
+}
+
+.cauldron-slots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.cauldron-slot {
+  width: 78px;
+  height: 78px;
+  border-radius: 20px;
+  border: 3px dashed #c084fc;
+  background: #faf5ff;
+  color: #9333ea;
+  font-family: inherit;
+  font-size: 38px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background 0.16s ease;
+}
+.cauldron-slot.filled {
+  border-style: solid;
+  border-color: var(--pink);
+  background: #fdf2f8;
+  color: var(--ink);
+  transform: scale(1.04);
+}
+.cauldron-plus {
+  font-size: 28px;
+  font-weight: 900;
+  color: #a855f7;
+}
+.cauldron-result {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 96px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #4ade80, #22c55e);
+  color: #fff;
+  font-size: 62px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.45);
+  animation: popIn 0.28s ease;
+  z-index: 4;
+}
+.cauldron-svg {
+  width: 150px;
+  height: 78px;
+  display: block;
+}
+
+.potion-parts-grid {
+  width: min(360px, 94vw);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.part-tile {
+  height: 82px;
+  font-size: 42px;
+}
+.part-tile.used {
+  opacity: 0.3;
+  transform: scale(0.95);
+  box-shadow: none;
+}
+
+/* 3. 詞語配對 */
+.pair-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 20px 26px;
+  border-radius: 30px;
+  box-shadow: 0 8px 0 rgba(203, 213, 225, 0.85), 0 18px 34px rgba(15, 23, 42, 0.14);
+}
+.pair-banner.pair-success {
+  box-shadow: 0 8px 0 rgba(22, 163, 74, 0.45), 0 0 28px rgba(74, 222, 128, 0.45);
+}
+.pair-box {
+  width: 94px;
+  height: 94px;
+  border-radius: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  font-weight: 900;
+}
+.pair-box.lead {
+  background: #fdf2f8;
+  border: 3px solid #f9a8d4;
+  color: var(--ink);
+}
+.pair-box.blank {
+  background: #f8fafc;
+  border: 3px dashed #38bdf8;
+  color: #0ea5e9;
+}
+.pair-box.filled {
+  background: linear-gradient(180deg, #4ade80, #22c55e);
+  border: 3px solid #16a34a;
+  color: #fff;
+  animation: popIn 0.25s ease;
+}
+.pair-plus {
+  font-size: 30px;
+  font-weight: 900;
+  color: #94a3b8;
+}
+
+.pair-choices-grid {
+  width: min(360px, 94vw);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.pair-tile {
+  height: 86px;
+  font-size: 46px;
+}
+
 /* ==================== 3. 結算與錯題表格 ==================== */
 #result-screen.active {
   align-items: center;
