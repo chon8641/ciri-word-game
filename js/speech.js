@@ -76,7 +76,44 @@ window.CiriSpeech = (() => {
     if (onVolume) onVolume(0);
   }
 
-  // 核心判斷邏輯：廣東話因九聲較難收音所以整體放鬆啲；普通話相對嚴格少少
+  // 數字繁體 ↔ 阿拉伯數字對應（語音辨識成日會將「十」轉做「10」）
+  const DIGIT_MAP = {
+    "一": "1", "二": "2", "三": "3", "四": "4", "五": "5",
+    "六": "6", "七": "7", "八": "8", "九": "9", "十": "10", "零": "0"
+  };
+
+  // 繁體 ↔ 簡體等價表（國語語音辨識 cmn-Hans-CN 永遠輸出簡體）
+  const TRAD_TO_SIMP = {
+    "雲": "云", "風": "风", "貓": "猫", "魚": "鱼", "鳥": "鸟", "樹": "树",
+    "紅": "红", "藍": "蓝", "飛": "飞", "書": "书", "愛": "爱", "車": "车",
+    "燈": "灯", "馬": "马", "媽": "妈", "聽": "听", "讀": "读", "寫": "写",
+    "開": "开", "電": "电", "葉": "叶", "豬": "猪", "雞": "鸡", "鴨": "鸭",
+    "黃": "黄", "綠": "绿", "長": "长", "熱": "热", "筆": "笔", "紙": "纸",
+    "門": "门", "這": "这", "個": "个", "學": "学", "國": "国", "時": "时",
+    "頭": "头", "來": "来", "見": "见", "說": "说", "話": "话", "請": "请",
+    "謝": "谢", "對": "对", "會": "会", "過": "过", "還": "还", "動": "动",
+    "氣": "气", "發": "发", "經": "经", "進": "进", "遠": "远", "邊": "边",
+    "裡": "里", "後": "后", "東": "东", "萬": "万", "樂": "乐", "歡": "欢",
+    "親": "亲", "畫": "画", "買": "买", "賣": "卖", "給": "给", "關": "关",
+    "體": "体", "點": "点", "錢": "钱", "鐘": "钟", "問": "问", "間": "间",
+    "陰": "阴", "陽": "阳", "飯": "饭", "飲": "饮", "麵": "面", "餅": "饼",
+    "夢": "梦", "寶": "宝", "貝": "贝", "雙": "双", "隻": "只", "條": "条"
+  };
+
+  function matchesTargetExact(clean, target) {
+    if (clean.includes(target)) return true;
+    const simp = TRAD_TO_SIMP[target];
+    if (simp && clean.includes(simp)) return true;
+    const digit = DIGIT_MAP[target];
+    if (digit) {
+      // 避免「10」誤當「1」，要求前後唔係其他數字
+      const re = new RegExp(`(^|[^0-9])${digit}([^0-9]|$)`);
+      if (re.test(clean)) return true;
+    }
+    return false;
+  }
+
+  // 核心判斷邏輯：支援繁簡對應、阿拉伯數字與詞語組句；廣東話容錯較寬鬆、國語較嚴謹
   function checkSpokenMatch(rawText, wordObj, lang, diff) {
     const clean = rawText.replace(/[\s，。！？、,.!?；;：「」『』"'（）()]/g, "");
     if (!clean) return false;
@@ -85,11 +122,15 @@ window.CiriSpeech = (() => {
     const langData = wordObj[lang] || {};
     const homophones = langData.homophones || [];
 
+    // 任何語言、任何難度：只要講出嘅句子包含目標字（繁／簡／對應數字）即算啱！
+    if (matchesTargetExact(clean, target)) return true;
+
     if (lang === "cantonese") {
       if (diff === "hard") {
-        return clean === target || homophones.includes(clean);
+        // 廣東話困難：容許單字同音字
+        return homophones.includes(clean);
       }
-      if (clean.includes(target)) return true;
+      // 廣東話簡單／普通：包含任何同音／近音字，或講出提示詞入面嘅詞語都算啱
       for (const h of homophones) {
         if (clean.includes(h)) return true;
       }
@@ -100,15 +141,26 @@ window.CiriSpeech = (() => {
       return false;
     }
 
+    // 國語模式
     if (diff === "hard") {
-      return clean === target;
+      // 國語困難：已喺上面檢查繁／簡／數字包含，唔再放寬到近音錯字
+      return false;
     }
     if (diff === "normal") {
-      return clean.includes(target) || homophones.includes(clean);
+      // 國語普通：容許同音字（單字或短詞）
+      if (homophones.includes(clean)) return true;
+      for (const h of homophones) {
+        if (clean.includes(h)) return true;
+      }
+      return false;
     }
-    if (clean.includes(target)) return true;
+    // 國語簡單：同音字或提示詞都算啱
     for (const h of homophones) {
       if (clean.includes(h)) return true;
+    }
+    if (langData.hint) {
+      const keyword = langData.hint.split(/[嘅的]/)[0];
+      if (keyword && keyword.length >= 2 && clean.includes(keyword)) return true;
     }
     return false;
   }
