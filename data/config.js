@@ -3,6 +3,7 @@
 // =====================================================
 
 window.GAME_CONFIG = {
+  version: "alpha 0.10",          // 每次更新自動 +0.01（如 alpha 0.10 -> alpha 0.11）
   questionsPerRound: 10,          // 認字模式每局題數
   dictationQuestionsPerRound: 5,  // 默書模式每局題數（寫字較慢，5 題啱啱好）
   maxHearts: 3,                   // 生命值（心心數量）

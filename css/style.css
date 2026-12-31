@@ -42,6 +42,25 @@ html, body {
   display: none !important;
 }
 
+/* 右下角版本號標籤（唔擋點擊／寫字） */
+.version-badge {
+  position: fixed;
+  right: 10px;
+  bottom: 8px;
+  z-index: 45;
+  font-family: "Fredoka", "Zen Maru Gothic", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(43, 35, 71, 0.72);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(4px);
+  padding: 2px 9px;
+  border-radius: 999px;
+  pointer-events: none;
+  user-select: none;
+  letter-spacing: 0.4px;
+}
+
 /* 全屏童話城堡草地背景 */
 .kingdom-bg {
   position: fixed;

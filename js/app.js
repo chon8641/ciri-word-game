@@ -248,6 +248,11 @@
 
   // -------------------- 初始化 --------------------
   function init() {
+    const versionEl = $("version-badge");
+    if (versionEl && CFG.version) {
+      versionEl.textContent = CFG.version;
+    }
+
     if (location.protocol === "file:") {
       $("protocol-warning").classList.remove("hidden");
     }
