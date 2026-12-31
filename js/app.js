@@ -11,6 +11,7 @@
   const Sound = window.CiriSound;
   const SoundFX = Sound.FX;
   const Speech = window.CiriSpeech;
+  const Dictation = window.CiriDictation;
 
   const HEART_SVG = `<svg viewBox="0 0 24 24" fill="#ef4444"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
   const STAR_SVG = `<svg viewBox="0 0 24 24" fill="#fbbf24" stroke="#d97706" stroke-width="1.4" stroke-linejoin="round"><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.3 6.1 20.5l1.2-6.6L2.5 9.3l6.6-.9L12 2.4z"/></svg>`;
@@ -21,6 +22,7 @@
   // -------------------- 狀態與持久化 --------------------
   let saved = Storage.load();
   let state = {
+    mode: saved.mode || "read",
     lang: saved.lang || "cantonese",
     diff: saved.diff || "normal",
     category: saved.category || "all",
@@ -52,12 +54,14 @@
 
   const menuScreen = $("menu-screen");
   const gameScreen = $("game-screen");
+  const dictationScreen = $("dictation-screen");
   const resultScreen = $("result-screen");
 
   const pillModeText = $("pill-mode-text");
   const pillLangText = $("pill-lang-text");
   const pillTopicText = $("pill-topic-text");
   const pillDiffText = $("pill-diff-text");
+  const pillDiffBtn = $("pill-diff");
 
   const modeModal = $("mode-modal");
   const langModal = $("lang-modal");
@@ -148,7 +152,9 @@
   }
 
   function syncMenuPills() {
-    if (pillModeText) pillModeText.textContent = "模式：認字";
+    if (pillModeText) {
+      pillModeText.textContent = `模式：${state.mode === "dictation" ? "默書" : "認字"}`;
+    }
     pillLangText.textContent = `語言：${state.lang === "cantonese" ? "廣東話" : "國語"}`;
 
     const catObj = CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
@@ -157,7 +163,14 @@
 
     const diffObj = CFG.difficulties[state.diff] || CFG.difficulties.normal;
     pillDiffText.textContent = `難度：${diffObj.label}`;
+    // 手寫默書冇時間壓力，隱藏難度膠囊令首頁更乾淨
+    if (pillDiffBtn) {
+      pillDiffBtn.classList.toggle("hidden", state.mode === "dictation");
+    }
 
+    document.querySelectorAll("#mode-option-list .option-card[data-mode]").forEach((el) => {
+      el.classList.toggle("selected", el.dataset.mode === state.mode);
+    });
     document.querySelectorAll("#lang-option-list .option-card[data-lang]").forEach((el) => {
       el.classList.toggle("selected", el.dataset.lang === state.lang);
     });
@@ -237,16 +250,23 @@
 
     // 首頁 4 粒膠囊彈出對應選擇彈窗
     $("pill-mode").addEventListener("click", () => {
+      syncMenuPills();
       modeModal.classList.remove("hidden");
     });
     $("close-mode-modal-btn").addEventListener("click", () => {
       modeModal.classList.add("hidden");
     });
-    modeModal.querySelectorAll(".option-card:not(:disabled)").forEach((btn) => {
+    document.querySelectorAll("#mode-option-list .option-card[data-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        saved.mode = state.mode;
+        persistSave();
+        syncMenuPills();
         modeModal.classList.add("hidden");
       });
     });
+
+    if (Dictation) Dictation.bindControls();
 
     $("pill-lang").addEventListener("click", () => {
       syncMenuPills();
@@ -317,7 +337,7 @@
       updateCustomWordsPreview();
     });
 
-    // 開始遊戲
+    // 開始遊戲（自動按模式進入「開口認字」或「手寫默書」）
     $("start-game-btn").addEventListener("click", () => {
       Sound.unlock();
       const pool = getWordsForCategory(state.category);
@@ -326,13 +346,19 @@
         return;
       }
       SoundFX.start();
-      startRound(pool);
+      launchActiveMode(pool);
     });
 
     $("back-menu-btn").addEventListener("click", () => {
       hideTeachOverlay();
       stopAllTimersAndMic();
       Sound.BGM.stop();
+      showScreen(menuScreen);
+      syncMenuPills();
+    });
+
+    $("dict-back-btn").addEventListener("click", () => {
+      if (Dictation) Dictation.stop();
       showScreen(menuScreen);
       syncMenuPills();
     });
@@ -370,7 +396,7 @@
     $("play-again-btn").addEventListener("click", () => {
       Sound.unlock();
       SoundFX.start();
-      startRound(getWordsForCategory(state.category));
+      launchActiveMode(getWordsForCategory(state.category));
     });
 
     if (retryWrongBtn) {
@@ -379,7 +405,7 @@
         const wrongWords = state.wrongList.map((item) => item.word);
         if (!wrongWords.length) return;
         SoundFX.start();
-        startRound(wrongWords, "錯題重溫");
+        launchActiveMode(wrongWords, "錯題重溫");
       });
     }
 
@@ -388,13 +414,14 @@
       syncMenuPills();
     });
 
-    // 設定彈窗（首頁同對決畫面共用）
+    // 設定彈窗（首頁、認字同默書畫面共用）
     const openSettings = () => {
       populateVoices();
       settingsModal.classList.remove("hidden");
     };
     $("open-settings-btn").addEventListener("click", openSettings);
     $("game-settings-btn").addEventListener("click", openSettings);
+    $("dict-settings-btn").addEventListener("click", openSettings);
     $("close-settings-btn").addEventListener("click", () => {
       settingsModal.classList.add("hidden");
     });
@@ -417,7 +444,7 @@
       bgmToggle.addEventListener("change", () => {
         saved.bgmEnabled = bgmToggle.checked;
         persistSave();
-        if (saved.bgmEnabled && gameScreen.classList.contains("active")) {
+        if (saved.bgmEnabled && (gameScreen.classList.contains("active") || dictationScreen.classList.contains("active"))) {
           Sound.unlock();
           Sound.BGM.start();
         } else {
@@ -450,8 +477,36 @@
   }
 
   function showScreen(screenEl) {
-    [menuScreen, gameScreen, resultScreen].forEach((s) => s.classList.remove("active"));
+    [menuScreen, gameScreen, dictationScreen, resultScreen].forEach((s) => {
+      if (s) s.classList.remove("active");
+    });
     screenEl.classList.add("active");
+  }
+
+  function launchActiveMode(pool, badgeExtra = "") {
+    if (state.mode === "dictation" && Dictation) {
+      hideTeachOverlay();
+      stopAllTimersAndMic();
+      showScreen(dictationScreen);
+      Dictation.start(shuffle(pool), {
+        lang: state.lang,
+        saved,
+        callbacks: {
+          onFinish: (res) => {
+            state.score = res.score;
+            state.correctCount = res.correctCount;
+            state.roundBestStreak = res.bestStreak;
+            state.wrongList = res.wrongList || [];
+            state.queue = new Array(res.totalCount).fill(null);
+            saved.totalScore += res.score;
+            persistSave();
+            renderResultScreen(true, true);
+          }
+        }
+      });
+    } else {
+      startRound(pool, badgeExtra);
+    }
   }
 
   // -------------------- 語音設定選單與咪高峰測試 --------------------
@@ -911,11 +966,16 @@
     hideTeachOverlay();
     stopAllTimersAndMic();
     Sound.BGM.stop();
+    renderResultScreen(state.hearts > 0, false);
+  }
+
+  function renderResultScreen(won, isDictation) {
     showScreen(resultScreen);
 
-    const won = state.hearts > 0;
     const totalQ = Math.max(1, state.queue.length);
-    const accuracy = Math.round((state.correctCount / totalQ) * 100);
+    const accuracy = isDictation
+      ? Math.round(((totalQ - state.wrongList.length) / totalQ) * 100)
+      : Math.round((state.correctCount / totalQ) * 100);
     const earnedStars = won ? (accuracy >= 90 ? 3 : accuracy >= 60 ? 2 : 1) : (state.correctCount > 0 ? 1 : 0);
 
     const starsBox = $("result-stars");
@@ -929,7 +989,14 @@
       }
     }
 
-    if (won) {
+    if (isDictation) {
+      SoundFX.victory();
+      $("result-title").textContent = "魔法花園全部開花啦！";
+      $("result-subtitle").textContent =
+        state.wrongList.length === 0
+          ? "嘩！Ciri 全部字都寫得好靚好流暢！"
+          : "好叻呀！下面有幾個字可以再多練下筆順～";
+    } else if (won) {
       SoundFX.victory();
       $("result-title").textContent = "成功守護公主城堡！";
       $("result-subtitle").textContent =

@@ -8,6 +8,7 @@ window.CiriStorage = (() => {
   const DEFAULTS = {
     totalScore: 0,
     bestStreak: 0,
+    mode: "read",
     lang: "cantonese",
     diff: "normal",
     category: "all",

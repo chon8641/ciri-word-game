@@ -3,8 +3,9 @@
 // =====================================================
 
 window.GAME_CONFIG = {
-  questionsPerRound: 10,   // 一局有幾多題
-  maxHearts: 3,            // 生命值（心心數量）
+  questionsPerRound: 10,          // 認字模式每局題數
+  dictationQuestionsPerRound: 5,  // 默書模式每局題數（寫字較慢，5 題啱啱好）
+  maxHearts: 3,                   // 生命值（心心數量）
   baseScore: 100,          // 冇用提示答啱嘅基本分
   hintScore: 50,           // 用咗提示先答啱嘅分數
   comboBonusPerStreak: 20, // 每多一題連啱嘅額外加分
