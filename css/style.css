@@ -1075,13 +1075,23 @@ html, body {
 }
 
 .dict-feedback-line {
+  position: absolute;
+  top: -15px;
+  left: 16px;
+  z-index: 8;
+  max-width: calc(100% - 32px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 13px;
   font-weight: 900;
   color: #b45309;
   background: #fef3c7;
+  border: 2px solid #fbbf24;
   padding: 3px 12px;
   border-radius: 999px;
-  align-self: flex-start;
+  box-shadow: 0 4px 10px rgba(180, 83, 9, 0.16);
+  pointer-events: none;
   animation: popIn 0.18s ease;
 }
 
