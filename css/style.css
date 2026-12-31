@@ -263,16 +263,35 @@ html, body {
   backdrop-filter: blur(4px);
 }
 
-/* Ciri 公主主角圓形魔法徽章 */
-.hero-crest {
+/* 首頁日系 2D 動漫風 Ciri 小公主立繪 */
+.hero-princess-stage {
   position: relative;
-  width: 176px;
-  height: 176px;
-  margin: 14px 0 8px;
+  width: 220px;
+  height: 230px;
+  margin: 4px 0 2px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+
+.hero-princess-img {
+  position: relative;
+  z-index: 2;
+  width: 210px;
+  height: 215px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 12px 20px rgba(30, 41, 59, 0.2));
   animation: heroFloat 3s ease-in-out infinite;
+}
+
+.hero-princess-shadow {
+  width: 112px;
+  height: 18px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.16);
 }
 
 @keyframes heroFloat {
@@ -282,41 +301,9 @@ html, body {
 
 .crest-glow {
   position: absolute;
-  inset: -14px;
+  inset: -10px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(254, 240, 138, 0.8) 0%, rgba(255, 255, 255, 0) 70%);
-}
-
-.crest-crown {
-  position: absolute;
-  top: -30px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 72px;
-  height: auto;
-  z-index: 3;
-  filter: drop-shadow(0 4px 6px rgba(180, 83, 9, 0.35));
-}
-
-.crest-ring {
-  position: relative;
-  z-index: 2;
-  width: 156px;
-  height: 156px;
-  border-radius: 50%;
-  padding: 6px;
-  background: linear-gradient(145deg, #fde047, #ff63a8);
-  box-shadow: 0 8px 0 rgba(217, 38, 114, 0.35), 0 18px 34px rgba(30, 41, 59, 0.2);
-}
-
-.crest-img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: 50% 22%;
-  border: 4px solid #fff;
-  display: block;
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.85) 0%, rgba(255, 255, 255, 0) 70%);
 }
 
 /* 首頁 3 粒輕巧設定膠囊 */
@@ -837,50 +824,24 @@ html, body {
   filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.55));
 }
 
-/* Ciri 公主真人頭像樣式 */
+/* 日系 2D 動漫風 Ciri 公主對決立繪 */
 .princess-sprite {
-  position: relative;
-  --face-x: 50%;
-  --face-y: 22%;
-  --face-scale: 1;
+  width: 156px;
+  height: 162px;
 }
-.princess-sprite .princess-body-svg {
+.princess-img {
   width: 100%;
   height: 100%;
-  position: relative;
-  z-index: 1;
-}
-.princess-face-wrap {
-  position: absolute;
-  top: 7%;
-  left: 50%;
-  width: 52%;
-  aspect-ratio: 1 / 1;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  overflow: hidden;
-  border: 3.5px solid #fde047;
-  box-shadow: 0 0 0 2.5px #ff63a8, 0 6px 14px rgba(190, 24, 93, 0.25);
-  background: #fdf2f8;
-  z-index: 2;
-}
-.princess-face-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--face-x) var(--face-y);
-  transform: scale(var(--face-scale));
+  object-fit: contain;
   display: block;
+  filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.18));
 }
-.princess-sprite .princess-crown {
-  position: absolute;
-  top: -7%;
-  left: 50%;
-  width: 40%;
-  height: auto;
-  transform: translateX(-50%);
-  z-index: 3;
-  filter: drop-shadow(0 2px 4px rgba(217, 119, 6, 0.35));
+.princess-shadow {
+  width: 86px;
+  height: 16px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.18);
 }
 
 @keyframes bob {
@@ -1010,13 +971,12 @@ html, body {
 .dict-princess-wrap {
   position: relative;
   flex-shrink: 0;
-  padding-top: 14px;
 }
 
 .dict-princess-medallion {
   position: relative;
-  width: 92px;
-  height: 92px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   padding: 4px;
   background: linear-gradient(145deg, #fde047, #ff63a8);
@@ -1028,7 +988,7 @@ html, body {
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  object-position: 50% 22%;
+  object-position: 50% 42%;
   border: 3px solid #fff;
   display: block;
 }
@@ -1721,9 +1681,8 @@ html, body {
 /* ==================== 手機 / 平板響應式 ==================== */
 @media (max-width: 720px) {
   #menu-screen.active { padding: 14px 14px 26px; }
-  .hero-crest { width: 148px; height: 148px; margin: 12px 0 4px; }
-  .crest-ring { width: 134px; height: 134px; }
-  .crest-crown { width: 62px; top: -26px; }
+  .hero-princess-stage { width: 184px; height: 192px; margin: 2px 0 0; }
+  .hero-princess-img { width: 176px; height: 180px; }
   .hero-subtitle { font-size: 14px; }
   .quick-pill { font-size: 13px; padding: 8px 12px; }
   .btn-cta { font-size: 21px; padding: 14px 36px; }
@@ -1746,7 +1705,9 @@ html, body {
   .battle-lane { height: 174px; }
   .princess-side { left: 12px; bottom: 14px; }
   .enemy-side { bottom: 14px; }
-  .sprite { width: 108px; height: 118px; }
+  .sprite { width: 112px; height: 120px; }
+  .princess-sprite { width: 118px; height: 124px; }
+  .princess-shadow { width: 68px; height: 12px; }
   .enemy-sprite { width: 108px; height: 108px; }
   .enemy-shadow { width: 66px; height: 12px; }
   .fighter-label { font-size: 11px; padding: 2px 9px; }
