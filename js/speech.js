@@ -33,7 +33,7 @@ window.CiriSpeech = (() => {
     return ["cmn-Hans-CN", "zh-CN"];
   }
 
-  async function startVolumeMeter(volumeFillEl) {
+  async function startVolumeMeter(onVolume) {
     if (volumeStream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
     try {
       volumeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -50,8 +50,8 @@ window.CiriSpeech = (() => {
         let sum = 0;
         for (let i = 0; i < data.length; i++) sum += data[i];
         const avg = sum / data.length;
-        const pct = Math.min(100, Math.max(4, Math.round((avg / 65) * 100)));
-        if (volumeFillEl) volumeFillEl.style.width = pct + "%";
+        const norm = Math.min(1, avg / 55);
+        if (onVolume) onVolume(norm);
         volumeRaf = requestAnimationFrame(tick);
       };
       tick();
@@ -60,7 +60,7 @@ window.CiriSpeech = (() => {
     }
   }
 
-  function stopVolumeMeter(volumeFillEl) {
+  function stopVolumeMeter(onVolume) {
     if (volumeRaf) {
       cancelAnimationFrame(volumeRaf);
       volumeRaf = null;
@@ -73,7 +73,7 @@ window.CiriSpeech = (() => {
       volumeCtx.close().catch(() => {});
       volumeCtx = null;
     }
-    if (volumeFillEl) volumeFillEl.style.width = "4%";
+    if (onVolume) onVolume(0);
   }
 
   // 核心判斷邏輯：廣東話因九聲較難收音所以整體放鬆啲；普通話相對嚴格少少
@@ -113,17 +113,17 @@ window.CiriSpeech = (() => {
     return false;
   }
 
-  function start({ lang, volumeFillEl, shouldContinue, onStatus, onListeningChange, onCandidates }) {
+  function start({ lang, onVolume, shouldContinue, onStatus, onError, onListeningChange, onCandidates }) {
     stop();
     const Ctor = getCtor();
     if (!Ctor) {
       if (onListeningChange) onListeningChange(false);
-      if (onStatus) onStatus("瀏覽器唔支援語音辨識，請用 Chrome 或 Safari");
+      if (onError) onError("瀏覽器唔支援語音辨識，請用 Chrome 或 Safari");
       return;
     }
 
     if (!isMobileDevice()) {
-      startVolumeMeter(volumeFillEl);
+      startVolumeMeter(onVolume);
     }
 
     const langCandidates = getSpeechLangCandidates(lang);
@@ -141,13 +141,7 @@ window.CiriSpeech = (() => {
       rec.onstart = () => {
         active = true;
         if (onListeningChange) onListeningChange(true);
-        if (onStatus) {
-          onStatus(
-            lang === "cantonese"
-              ? `廣東話聆聽中… 請大聲讀！（${activeLang}）`
-              : "普通話聆聽中… 請大聲讀！"
-          );
-        }
+        if (onStatus) onStatus("");
       };
 
       rec.onresult = (event) => {
@@ -173,22 +167,22 @@ window.CiriSpeech = (() => {
         const err = event.error;
         if (err === "not-allowed" || err === "service-not-allowed") {
           if (onListeningChange) onListeningChange(false);
-          if (onStatus) onStatus("未允許咪高峰權限（請撳右上⚙️允許咪高峰）");
+          if (onError) onError("未允許咪高峰權限（請撳右上⚙️允許咪高峰）");
         } else if (err === "audio-capture") {
           if (onListeningChange) onListeningChange(false);
-          if (onStatus) onStatus("搵唔到咪高峰，請檢查收音裝置");
+          if (onError) onError("搵唔到咪高峰，請檢查收音裝置");
         } else if (err === "network") {
           if (onListeningChange) onListeningChange(false);
-          if (onStatus) onStatus("語音辨識需要連網（請檢查網絡）");
+          if (onError) onError("語音辨識需要連網（請檢查網絡）");
         } else if (err === "no-speech") {
-          if (onStatus) onStatus("未收到聲音，請講大聲啲或者靠近啲咪高峰");
+          if (onStatus) onStatus("講大聲少少呀～");
         } else if (err === "language-not-supported") {
           if (langAttemptIdx < langCandidates.length - 1) {
             langAttemptIdx++;
             clearTimeout(restartTimer);
             restartTimer = setTimeout(launch, 160);
-          } else if (onStatus) {
-            onStatus("瀏覽器唔支援此語言辨識，建議改用 Chrome 或 Safari");
+          } else if (onError) {
+            onError("瀏覽器唔支援此語言辨識，建議改用 Chrome 或 Safari");
           }
         }
       };
@@ -205,7 +199,6 @@ window.CiriSpeech = (() => {
       try {
         rec.start();
       } catch {
-        if (onStatus) onStatus("咪高峰重啟緊…");
         clearTimeout(restartTimer);
         restartTimer = setTimeout(launch, 300);
       }

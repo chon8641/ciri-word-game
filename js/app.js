@@ -1,5 +1,5 @@
 // =====================================================
-// Ciri認字王國 — 主控制器 (選單、自訂字表、對決流程、結算)
+// Ciri認字王國 — 主控制器 (遊戲首頁、主題彈窗、一體化對決舞台、結算)
 // =====================================================
 
 (() => {
@@ -12,7 +12,9 @@
   const SoundFX = Sound.FX;
   const Speech = window.CiriSpeech;
 
-  // 建立快速查字表（方便自訂字表自動套用內置拼音、提示同同音字）
+  const HEART_SVG = `<svg viewBox="0 0 24 24" fill="#ef4444"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+  const DIFF_ORDER = ["easy", "normal", "hard"];
+
   const WORD_MAP = new Map();
   ZH_WORDS.forEach((w) => WORD_MAP.set(w.char, w));
 
@@ -54,19 +56,23 @@
 
   const menuTotalScore = $("menu-total-score");
   const menuBestStreak = $("menu-best-streak");
-  const menuRoundCount = $("menu-round-count");
+  const pillLangText = $("pill-lang-text");
+  const pillTopicText = $("pill-topic-text");
+  const pillDiffText = $("pill-diff-text");
+
+  const topicModal = $("topic-modal");
   const categoryGrid = $("category-grid");
   const categoryCountHint = $("category-count-hint");
 
   const heartsBox = $("hearts-box");
   const modeBadge = $("mode-badge");
   const hudProgress = $("hud-progress");
+  const hudProgressFill = $("hud-progress-fill");
   const hudScore = $("hud-score");
-  const hudTotal = $("hud-total");
   const hudStreak = $("hud-streak");
   const streakChip = $("streak-chip");
 
-  const arena = document.querySelector(".arena");
+  const arena = $("arena");
   const fxLayer = $("fx-layer");
   const princessBox = $("princess-box");
   const enemyBox = $("enemy-box");
@@ -85,7 +91,6 @@
   const micDot = $("mic-dot");
   const micStatusText = $("mic-status-text");
   const transcriptPreview = $("transcript-preview");
-  const volumeFill = $("volume-fill");
   const restartMicBtn = $("restart-mic-btn");
 
   const comboOverlay = $("combo-overlay");
@@ -115,7 +120,6 @@
 
   // -------------------- 字庫與自訂字表邏輯 --------------------
   function parseCustomChars(rawText) {
-    // 擷取所有漢字，自動去重
     const matches = (rawText || "").match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || [];
     return Array.from(new Set(matches));
   }
@@ -140,6 +144,17 @@
     return ZH_WORDS.filter((w) => w.category === catId);
   }
 
+  function syncMenuPills() {
+    pillLangText.textContent = state.lang === "cantonese" ? "廣東話" : "普通話";
+
+    const catObj = CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
+    const poolLen = getWordsForCategory(state.category).length;
+    pillTopicText.textContent = `${catObj.label}${poolLen ? ` (${poolLen})` : ""}`;
+
+    const diffObj = CFG.difficulties[state.diff] || CFG.difficulties.normal;
+    pillDiffText.textContent = `${diffObj.label}・${diffObj.seconds}秒`;
+  }
+
   function renderCategoryGrid() {
     if (!categoryGrid) return;
     categoryGrid.innerHTML = "";
@@ -150,14 +165,18 @@
       btn.type = "button";
       btn.className = "cat-chip" + (state.category === cat.id ? " selected" : "");
       btn.dataset.cat = cat.id;
-      btn.innerHTML = `<span class="cat-emoji">${cat.emoji}</span><span class="cat-name">${cat.label}</span><span class="cat-count">${count}字</span>`;
+      btn.innerHTML = `<span class="cat-chip-left"><span>${cat.emoji}</span><span>${cat.label}</span></span><span class="cat-count">${count}</span>`;
       btn.addEventListener("click", () => {
         state.category = cat.id;
         saved.category = cat.id;
         persistSave();
+        syncMenuPills();
         renderCategoryGrid();
         if (cat.id === "custom" && count === 0) {
+          topicModal.classList.add("hidden");
           openCustomWordsModal();
+        } else {
+          topicModal.classList.add("hidden");
         }
       });
       categoryGrid.appendChild(btn);
@@ -167,10 +186,10 @@
     const activeCatObj = CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
     if (categoryCountHint) {
       if (state.category === "custom" && activePool.length === 0) {
-        categoryCountHint.textContent = "自訂字表暫時未有字，請撳「📝 編輯自訂字表」加入生字！";
+        categoryCountHint.textContent = "自訂字表仲未有字，撳右邊加入！";
       } else {
         const roundTotal = Math.min(CFG.questionsPerRound, activePool.length);
-        categoryCountHint.textContent = `已揀「${activeCatObj.label}」（共 ${activePool.length} 字・今局考 ${roundTotal} 題）`;
+        categoryCountHint.textContent = `已揀「${activeCatObj.label}」・每局 ${roundTotal} 題`;
       }
     }
   }
@@ -187,39 +206,46 @@
     customWordsCount.textContent = `已辨識 ${chars.length} 個中文字（其中 ${known} 個自動配好拼音＋提示）`;
   }
 
-  // -------------------- 初始化主選單 --------------------
+  // -------------------- 初始化 --------------------
   function init() {
     if (location.protocol === "file:") {
       $("protocol-warning").classList.remove("hidden");
     }
 
-    menuRoundCount.textContent = CFG.questionsPerRound;
-    syncMenuSelection();
+    syncMenuPills();
     renderCategoryGrid();
     refreshMenuRecords();
 
-    // 語言選擇
-    document.querySelectorAll(".lang-card").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.lang = btn.dataset.lang;
-        saved.lang = state.lang;
-        persistSave();
-        syncMenuSelection();
-      });
+    // 首頁 3 粒輕巧膠囊點擊
+    $("pill-lang").addEventListener("click", () => {
+      state.lang = state.lang === "cantonese" ? "mandarin" : "cantonese";
+      saved.lang = state.lang;
+      persistSave();
+      syncMenuPills();
     });
 
-    // 難度選擇
-    document.querySelectorAll(".diff-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.diff = btn.dataset.diff;
-        saved.diff = state.diff;
-        persistSave();
-        syncMenuSelection();
-      });
+    $("pill-topic").addEventListener("click", () => {
+      renderCategoryGrid();
+      topicModal.classList.remove("hidden");
+    });
+
+    $("pill-diff").addEventListener("click", () => {
+      const idx = DIFF_ORDER.indexOf(state.diff);
+      state.diff = DIFF_ORDER[(idx + 1) % DIFF_ORDER.length];
+      saved.diff = state.diff;
+      persistSave();
+      syncMenuPills();
+    });
+
+    $("close-topic-modal-btn").addEventListener("click", () => {
+      topicModal.classList.add("hidden");
     });
 
     // 自訂字表彈窗
-    $("edit-custom-words-btn").addEventListener("click", openCustomWordsModal);
+    $("edit-custom-words-btn").addEventListener("click", () => {
+      topicModal.classList.add("hidden");
+      openCustomWordsModal();
+    });
     $("close-custom-modal-btn").addEventListener("click", () => {
       customWordsModal.classList.add("hidden");
     });
@@ -233,6 +259,7 @@
       }
       persistSave();
       customWordsModal.classList.add("hidden");
+      syncMenuPills();
       renderCategoryGrid();
     });
     $("clear-custom-words-btn").addEventListener("click", () => {
@@ -240,6 +267,7 @@
       updateCustomWordsPreview();
     });
 
+    // 開始遊戲
     $("start-game-btn").addEventListener("click", () => {
       const pool = getWordsForCategory(state.category);
       if (!pool.length) {
@@ -254,15 +282,15 @@
       hideTeachOverlay();
       stopAllTimersAndMic();
       showScreen(menuScreen);
-      renderCategoryGrid();
+      syncMenuPills();
       refreshMenuRecords();
     });
 
     $("hint-btn").addEventListener("click", revealHint);
+
     if (restartMicBtn) {
       restartMicBtn.addEventListener("click", () => {
         if (!state.questionResolved) {
-          micStatusText.textContent = "重啟緊咪高峰…";
           startListening();
         }
       });
@@ -303,18 +331,21 @@
 
     $("result-menu-btn").addEventListener("click", () => {
       showScreen(menuScreen);
-      renderCategoryGrid();
+      syncMenuPills();
       refreshMenuRecords();
     });
 
-    // 設定彈窗
-    $("open-settings-btn").addEventListener("click", () => {
+    // 設定彈窗（首頁同對決畫面共用）
+    const openSettings = () => {
       populateVoices();
       settingsModal.classList.remove("hidden");
-    });
+    };
+    $("open-settings-btn").addEventListener("click", openSettings);
+    $("game-settings-btn").addEventListener("click", openSettings);
     $("close-settings-btn").addEventListener("click", () => {
       settingsModal.classList.add("hidden");
     });
+
     voiceCantoneseSelect.addEventListener("change", () => {
       saved.voiceCantonese = voiceCantoneseSelect.value;
       persistSave();
@@ -337,23 +368,20 @@
         saved.bestStreak = 0;
         persistSave();
         refreshMenuRecords();
-        hudTotal.textContent = "0";
       }
+    });
+
+    // 點擊彈窗背景關閉（教讀彈窗除外）
+    [topicModal, customWordsModal, settingsModal].forEach((m) => {
+      m.addEventListener("click", (e) => {
+        if (e.target === m) m.classList.add("hidden");
+      });
     });
 
     if ("speechSynthesis" in window) {
       window.speechSynthesis.onvoiceschanged = populateVoices;
       populateVoices();
     }
-  }
-
-  function syncMenuSelection() {
-    document.querySelectorAll(".lang-card").forEach((el) => {
-      el.classList.toggle("selected", el.dataset.lang === state.lang);
-    });
-    document.querySelectorAll(".diff-btn").forEach((el) => {
-      el.classList.toggle("selected", el.dataset.diff === state.diff);
-    });
   }
 
   function refreshMenuRecords() {
@@ -454,16 +482,23 @@
       span.className = "heart";
       if (i >= state.hearts) span.classList.add("lost");
       if (i === hurtIndex) span.classList.add("hurt-pop");
-      span.textContent = "❤️";
+      span.innerHTML = HEART_SVG;
       heartsBox.appendChild(span);
     }
   }
 
   function updateHud() {
-    hudProgress.textContent = `${Math.min(state.qIndex + 1, state.queue.length)}/${state.queue.length}`;
+    const total = Math.max(1, state.queue.length);
+    const current = Math.min(state.qIndex + 1, total);
+    hudProgress.textContent = `${current}/${total}`;
+    if (hudProgressFill) {
+      hudProgressFill.style.width = `${Math.round((current / total) * 100)}%`;
+    }
     hudScore.textContent = state.score;
-    hudTotal.textContent = saved.totalScore;
     hudStreak.textContent = state.streak;
+    if (streakChip) {
+      streakChip.classList.toggle("hidden", state.streak < 2);
+    }
   }
 
   function loadQuestion() {
@@ -479,19 +514,31 @@
 
     const enemy = ENEMIES[state.qIndex % ENEMIES.length];
     enemyName.textContent = enemy.name;
-    enemySprite.innerHTML = enemy.svg;
+    enemySprite.innerHTML = `<img class="enemy-img" src="${enemy.img}" alt="${enemy.name}" />`;
 
     targetChar.textContent = word.char;
     hintPanel.classList.add("hidden");
     hintBtn.disabled = false;
     transcriptPreview.textContent = "";
+    setMicAlert("");
 
     updateHud();
     startTimer();
     startListening();
   }
 
-  // -------------------- 提示掣（唔會讀音） --------------------
+  function setMicAlert(msg) {
+    if (!micStatusText) return;
+    if (!msg) {
+      micStatusText.textContent = "";
+      micStatusText.classList.add("hidden");
+    } else {
+      micStatusText.textContent = msg;
+      micStatusText.classList.remove("hidden");
+    }
+  }
+
+  // -------------------- 提示掣 --------------------
   function revealHint() {
     if (state.questionResolved || !state.currentWord) return;
     state.hintUsed = true;
@@ -504,7 +551,7 @@
     SoundFX.hint();
   }
 
-  // -------------------- 倒數計時（自適應手機／平板跑道闊度） --------------------
+  // -------------------- 倒數計時與跑道推進 --------------------
   function updateEnemyPosition(elapsedRatio) {
     const lane = $("battle-lane");
     const alertEl = $("danger-alert");
@@ -514,7 +561,6 @@
     const princessRightEdge = princessBox.offsetLeft + princessBox.offsetWidth;
     const enemyWidth = enemyBox.offsetWidth || 120;
     const startRight = laneWidth < 520 ? 10 : 24;
-    // 敵人停喺公主前面，手機細畫面都唔會重疊或卡住
     const stopRight = Math.max(startRight, laneWidth - princessRightEdge - enemyWidth - 6);
     const currentRight = startRight + (stopRight - startRight) * elapsedRatio;
     enemyBox.style.right = `${Math.round(currentRight)}px`;
@@ -534,7 +580,7 @@
     timerFill.style.width = "100%";
     timerFill.classList.remove("danger");
     timerText.classList.remove("danger");
-    timerText.textContent = `${seconds} 秒`;
+    timerText.textContent = `${seconds}秒`;
 
     enemyBox.classList.remove("hit", "attack", "urgent");
     enemyBox.classList.add("walking");
@@ -552,7 +598,7 @@
       updateEnemyPosition(Math.min(1, Math.max(0, elapsedRatio)));
 
       const leftSec = Math.ceil(leftMs / 1000);
-      timerText.textContent = `${leftSec} 秒`;
+      timerText.textContent = `${leftSec}秒`;
 
       if (leftSec <= 4) {
         timerFill.classList.add("danger");
@@ -570,15 +616,28 @@
     }, 80);
   }
 
-  // -------------------- 語音辨識 --------------------
+  // -------------------- 語音辨識與呼吸波紋咪高峰 --------------------
+  function updateMicRipple(norm) {
+    if (!restartMicBtn) return;
+    const scale = 1 + norm * 0.55;
+    restartMicBtn.style.setProperty("--mic-level", scale.toFixed(2));
+  }
+
   function startListening() {
     state.lastHeardText = "";
     Speech.start({
       lang: state.lang,
-      volumeFillEl: volumeFill,
+      onVolume: updateMicRipple,
       shouldContinue: () => !state.questionResolved && gameScreen.classList.contains("active"),
       onStatus: (text) => {
-        micStatusText.textContent = text;
+        if (text) {
+          transcriptPreview.textContent = text;
+        } else {
+          setMicAlert("");
+        }
+      },
+      onError: (errMsg) => {
+        setMicAlert(errMsg);
       },
       onListeningChange: (isOn) => {
         micDot.classList.toggle("listening", isOn);
@@ -587,14 +646,14 @@
         if (state.questionResolved) return;
         for (const cand of candidates) {
           if (Speech.checkSpokenMatch(cand, state.currentWord, state.lang, state.diff)) {
-            transcriptPreview.textContent = `聽到：「${cand}」 ✅`;
-            handleCorrect(cand);
+            transcriptPreview.textContent = `「${cand}」 ✅`;
+            handleCorrect();
             return;
           }
         }
         if (latestHeard) {
           state.lastHeardText = latestHeard;
-          transcriptPreview.textContent = `聽到：「${latestHeard}」`;
+          transcriptPreview.textContent = `「${latestHeard}」`;
         }
       }
     });
@@ -605,7 +664,7 @@
     clearTimeout(state.pendingWrongTimer);
     state.pendingWrongTimer = null;
     Speech.stop((isOn) => micDot.classList.toggle("listening", isOn));
-    Speech.stopVolumeMeter(volumeFill);
+    Speech.stopVolumeMeter(updateMicRipple);
   }
 
   // -------------------- 答啱 / 答錯 動畫與計分 --------------------
