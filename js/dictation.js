@@ -28,13 +28,13 @@ window.CiriDictation = (() => {
     const data = word[lang] || word.cantonese || {};
     const rawHint = (data.hint || "").trim();
     if (!rawHint || rawHint.startsWith("自訂生字") || rawHint.startsWith("自定义生字")) {
-      return "聽讀音寫出呢個字";
+      return "請聽讀音寫出這個字";
     }
     const phrase = rawHint.split(/[嘅的]/)[0] || rawHint;
     if (phrase.includes(word.char) && phrase.length >= 2) {
       return `「${phrase.replaceAll(word.char, "＿")}」`;
     }
-    return "聽讀音寫出呢個字";
+    return "請聽讀音寫出這個字";
   }
 
   function speakCurrentWord() {
@@ -172,7 +172,7 @@ window.CiriDictation = (() => {
       highlightOnComplete: true,
       leniency: 1.28, // 平衡手感：手機手指寫得順手，配合失誤上限依然防亂畫
       onLoadCharDataError: () => {
-        targetEl.innerHTML = `<div class="pad-fallback">暫時搵唔到「${word.char}」嘅筆順資料，請撳下一題</div>`;
+        targetEl.innerHTML = `<div class="pad-fallback">暫時找不到「${word.char}」的筆順資料，請進行下一題</div>`;
       }
     });
 
@@ -209,12 +209,12 @@ window.CiriDictation = (() => {
         }
 
         if (session.currentMistakes === 1) {
-          // 第 1 次失誤：溫柔提醒，仲有機會拎滿分
-          setPrincessMood("oops", "哎呀魔杖冒煙啦～小心啲寫（仲有滿分機會！）");
+          // 第 1 次失誤：溫柔提醒，仍有機會獲得滿分
+          setPrincessMood("oops", "哎呀，魔杖冒煙了！請小心書寫（仍有機會獲得滿分！）");
         } else if (session.currentMistakes === 2) {
-          // 第 2 次失誤：達上限！即刻閃爍提示呢一筆點寫，並標記扣分
+          // 第 2 次失誤：達上限！即刻閃爍提示這一筆的寫法，並標記扣分
           session.hitMistakeLimit = true;
-          setPrincessMood("oops", "提示一下呢一筆點寫～今題變 50 分");
+          setPrincessMood("oops", "提示一下這一筆的寫法，本題調整為 50 分");
           if (writer && strokeData && typeof strokeData.strokeNum === "number") {
             try { writer.highlightStroke(strokeData.strokeNum); } catch {}
           }
@@ -242,7 +242,7 @@ window.CiriDictation = (() => {
     session.outcomes[session.qIndex] = "missed";
     session.reviewList.push({
       word,
-      reason: "失誤 3 次（已播筆順示範）"
+      reason: "失誤 3 次（已播放筆順示範）"
     });
 
     const padCard = $("dict-pad-card");
@@ -253,7 +253,7 @@ window.CiriDictation = (() => {
 
     renderGardenPath(session.qIndex);
 
-    setPrincessMood("oops", "一齊睇下正確筆順，下次再試！");
+    setPrincessMood("oops", "一起看看正確筆順，下次再挑戰吧！");
     if (writer) {
       writer.cancelQuiz();
       writer.animateCharacter({
@@ -291,7 +291,7 @@ window.CiriDictation = (() => {
     if (usedDemo || hitLimit) {
       session.reviewList.push({
         word,
-        reason: usedDemo ? "睇過筆順示範（50分）" : "失誤 2 次有提示（50分）"
+        reason: usedDemo ? "已觀看筆順示範（50分）" : "失誤 2 次有提示（50分）"
       });
     }
 
@@ -301,7 +301,7 @@ window.CiriDictation = (() => {
     SoundFX.bloom();
     setPrincessMood(
       "ok",
-      gained === 100 ? "太叻啦！滿分魔法花開咗！+100" : "寫完啦！下次試下唔使提示！+50"
+      gained === 100 ? "太棒了！滿分魔法花綻放了！+100" : "完成了！下次試著不用提示吧！+50"
     );
 
     renderGardenPath(session.qIndex);
@@ -345,7 +345,7 @@ window.CiriDictation = (() => {
     const btn = $("dict-stroke-btn");
     if (btn) btn.disabled = true;
 
-    setPrincessMood("ok", "睇清楚筆順點寫呀～");
+    setPrincessMood("ok", "請仔細看筆順示範喔！");
     writer.cancelQuiz();
     writer.animateCharacter({
       onComplete: () => {

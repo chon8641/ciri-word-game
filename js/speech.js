@@ -170,7 +170,7 @@ window.CiriSpeech = (() => {
     const Ctor = getCtor();
     if (!Ctor) {
       if (onListeningChange) onListeningChange(false);
-      if (onError) onError("瀏覽器唔支援語音辨識，請用 Chrome 或 Safari");
+      if (onError) onError("瀏覽器不支援語音辨識，請使用 Chrome 或 Safari");
       return;
     }
 
@@ -219,22 +219,22 @@ window.CiriSpeech = (() => {
         const err = event.error;
         if (err === "not-allowed" || err === "service-not-allowed") {
           if (onListeningChange) onListeningChange(false);
-          if (onError) onError("未允許咪高峰權限（請撳右上⚙️允許咪高峰）");
+          if (onError) onError("未允許麥克風權限（請點擊右上角 ⚙️ 允許麥克風）");
         } else if (err === "audio-capture") {
           if (onListeningChange) onListeningChange(false);
-          if (onError) onError("搵唔到咪高峰，請檢查收音裝置");
+          if (onError) onError("找不到麥克風，請檢查收音裝置");
         } else if (err === "network") {
           if (onListeningChange) onListeningChange(false);
-          if (onError) onError("語音辨識需要連網（請檢查網絡）");
+          if (onError) onError("語音辨識需要連線（請檢查網路）");
         } else if (err === "no-speech") {
-          if (onStatus) onStatus("講大聲少少呀～");
+          if (onStatus) onStatus("請說大聲一點喔！");
         } else if (err === "language-not-supported") {
           if (langAttemptIdx < langCandidates.length - 1) {
             langAttemptIdx++;
             clearTimeout(restartTimer);
             restartTimer = setTimeout(launch, 160);
           } else if (onError) {
-            onError("瀏覽器唔支援此語言辨識，建議改用 Chrome 或 Safari");
+            onError("瀏覽器不支援此語言辨識，建議改用 Chrome 或 Safari");
           }
         }
       };

@@ -211,10 +211,10 @@
     const activeCatObj = CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
     if (categoryCountHint) {
       if (state.category === "custom" && activePool.length === 0) {
-        categoryCountHint.textContent = "自訂字表仲未有字，撳右邊加入！";
+        categoryCountHint.textContent = "自訂字表目前沒有生字，請點擊右側新增！";
       } else {
         const roundTotal = Math.min(CFG.questionsPerRound, activePool.length);
-        categoryCountHint.textContent = `已揀「${activeCatObj.label}」・每局 ${roundTotal} 題`;
+        categoryCountHint.textContent = `已選擇「${activeCatObj.label}」・每局 ${roundTotal} 題`;
       }
     }
   }
@@ -228,7 +228,7 @@
   function updateCustomWordsPreview() {
     const chars = parseCustomChars(customWordsInput.value);
     const known = chars.filter((c) => WORD_MAP.has(c)).length;
-    customWordsCount.textContent = `已辨識 ${chars.length} 個中文字（其中 ${known} 個自動配好拼音＋提示）`;
+    customWordsCount.textContent = `已辨識 ${chars.length} 個中文字（其中 ${known} 個自動配好拼音與提示）`;
   }
 
   // -------------------- 初始化 --------------------
@@ -454,11 +454,11 @@
         }
       });
     }
-    $("test-cantonese-btn").addEventListener("click", () => Sound.speak("公主嘅公", "cantonese", saved));
+    $("test-cantonese-btn").addEventListener("click", () => Sound.speak("公主的公", "cantonese", saved));
     $("test-mandarin-btn").addEventListener("click", () => Sound.speak("公主的公", "mandarin", saved));
     $("test-mic-btn").addEventListener("click", testMicrophone);
     $("reset-score-btn").addEventListener("click", () => {
-      if (confirm("確定要重設累積總分同最高連啱紀錄？")) {
+      if (confirm("確定要重設累積總分與最高連對紀錄嗎？")) {
         saved.totalScore = 0;
         saved.bestStreak = 0;
         persistSave();
@@ -545,15 +545,15 @@
   async function testMicrophone() {
     const out = $("mic-test-result");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      out.textContent = "此瀏覽器唔支援咪高峰 API";
+      out.textContent = "此瀏覽器不支援麥克風功能";
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((t) => t.stop());
-      out.textContent = "✅ 咪高峰正常，可以用！";
+      out.textContent = "✅ 麥克風正常，可以使用！";
     } catch {
-      out.textContent = "❌ 未獲咪高峰權限（請用本機伺服器或 HTTPS 開啟）";
+      out.textContent = "❌ 未取得麥克風權限（請使用本機伺服器或 HTTPS 開啟）";
     }
   }
 
@@ -736,7 +736,7 @@
       }
       if (leftMs <= 0) {
         clearInterval(state.timerId);
-        const detail = state.lastHeardText ? `超時（曾聽到「${state.lastHeardText}」）` : "超時未講到";
+        const detail = state.lastHeardText ? `逾時（曾聽到「${state.lastHeardText}」）` : "逾時未作答";
         handleWrong(detail);
       }
     }, 80);
@@ -848,7 +848,7 @@
     renderHearts(state.hearts);
     updateHud();
     triggerEnemyAttack();
-    showToast(`${reason}！扣 1 粒心心`, "bad");
+    showToast(`${reason}！扣除 1 顆愛心`, "bad");
 
     if (saved.teachOnWrong !== false) {
       state.pendingWrongTimer = setTimeout(() => {
@@ -869,7 +869,7 @@
     teachPhonetic.textContent = state.lang === "cantonese" ? d.jyutping : d.pinyin;
     teachPhrase.textContent = d.hint;
     teachReason.textContent = reason;
-    teachNextBtn.textContent = state.hearts <= 0 ? "睇結算 ➡️" : "下一題 ➡️";
+    teachNextBtn.textContent = state.hearts <= 0 ? "查看結算 ➡️" : "下一題 ➡️";
     teachOverlay.classList.remove("hidden");
     Sound.BGM.setDucked(true);
     Sound.speak(`${word.char}，${d.hint}`, state.lang, saved);
@@ -943,7 +943,7 @@
 
   function showComboOverlay(streak, gained) {
     const scale = Math.min(1 + (streak - 2) * 0.14, 1.6);
-    comboText.textContent = `連啱 ${streak} 題！`;
+    comboText.textContent = `連對 ${streak} 題！`;
     comboSub.textContent = `+${gained} 分`;
     comboOverlay.querySelector(".combo-stars").textContent =
       streak >= 5 ? "👑🌟⭐🌟👑" : streak >= 3 ? "🌟⭐🌟" : "⭐✨⭐";
@@ -1007,22 +1007,22 @@
 
     if (isDictation) {
       SoundFX.victory();
-      $("result-title").textContent = "魔法花園全部開花啦！";
+      $("result-title").textContent = "魔法花園全部綻放了！";
       $("result-subtitle").textContent =
         state.wrongList.length === 0
-          ? "嘩！Ciri 全部字都寫得好靚好流暢！"
-          : "好叻呀！下面有幾個字可以再多練下筆順～";
+          ? "太棒了！Ciri 所有生字都寫得端正又流暢！"
+          : "表現很棒！以下幾個字可以再多練習筆順喔！";
     } else if (won) {
       SoundFX.victory();
       $("result-title").textContent = "成功守護公主城堡！";
       $("result-subtitle").textContent =
         state.wrongList.length === 0
-          ? "嘩！全部生字都讀啱晒，Ciri 真係超級小公主！"
-          : "好叻呀！睇下下面嘅錯題表格，一齊再認熟啲啦！";
+          ? "太棒了！所有生字都讀對了，Ciri 真是超級小公主！"
+          : "表現很棒！看看下方的錯題表格，一起再複習一下吧！";
     } else {
       SoundFX.gameOver();
-      $("result-title").textContent = "今次心心扣晒啦～";
-      $("result-subtitle").textContent = "唔緊要！下面有今局錯字表格，一齊練習完再挑戰！";
+      $("result-title").textContent = "這次的愛心用完了喔～";
+      $("result-subtitle").textContent = "沒關係！下方是本局的錯題表格，一起練習後再挑戰吧！";
     }
 
     $("res-score").textContent = state.score;
