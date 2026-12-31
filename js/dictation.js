@@ -103,13 +103,7 @@ window.CiriDictation = (() => {
 
   function updateHud() {
     if (!session) return;
-    const total = Math.max(1, session.queue.length);
-    const current = Math.min(session.qIndex + 1, total);
-    const progText = $("dict-progress");
-    const progFill = $("dict-progress-fill");
     const scoreEl = $("dict-score");
-    if (progText) progText.textContent = `${current}/${total}`;
-    if (progFill) progFill.style.width = `${Math.round((current / total) * 100)}%`;
     if (scoreEl) scoreEl.textContent = session.score;
   }
 
@@ -159,7 +153,7 @@ window.CiriDictation = (() => {
       delayBetweenStrokes: 260,
       showHintAfterMisses: 2,
       highlightOnComplete: true,
-      leniency: 1.55, // 寬鬆容錯，適合小朋友手指喺電話／平板寫
+      leniency: 1.1, // 略微收緊，幫助小朋友練出端正筆劃
       onLoadCharDataError: () => {
         targetEl.innerHTML = `<div class="pad-fallback">暫時搵唔到「${word.char}」嘅筆順資料，請撳下一題</div>`;
       }
@@ -171,7 +165,7 @@ window.CiriDictation = (() => {
   function beginQuizLoop() {
     if (!writer || !session) return;
     writer.quiz({
-      leniency: 1.55,
+      leniency: 1.1,
       showHintAfterMisses: 2,
       highlightOnComplete: true,
       onMistake: () => {
@@ -245,7 +239,7 @@ window.CiriDictation = (() => {
       } else {
         loadQuestion();
       }
-    }, 1250);
+    }, 1850);
   }
 
   function loadQuestion() {
