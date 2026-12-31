@@ -170,7 +170,7 @@ window.CiriDictation = (() => {
       delayBetweenStrokes: 280,
       showHintAfterMisses: false, // 關閉自動每筆劇透，改由成隻字 2 次上限精準控制
       highlightOnComplete: true,
-      leniency: 0.95, // 收緊判定，防止亂畫撞中筆劃
+      leniency: 1.28, // 平衡手感：手機手指寫得順手，配合失誤上限依然防亂畫
       onLoadCharDataError: () => {
         targetEl.innerHTML = `<div class="pad-fallback">暫時搵唔到「${word.char}」嘅筆順資料，請撳下一題</div>`;
       }
@@ -192,7 +192,7 @@ window.CiriDictation = (() => {
   function beginQuizLoop() {
     if (!writer || !session) return;
     writer.quiz({
-      leniency: 0.95,
+      leniency: 1.28,
       showHintAfterMisses: false,
       highlightOnComplete: true,
       onMistake: (strokeData) => {
